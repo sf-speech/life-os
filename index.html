@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hant-HK" data-theme="light" data-density="comfortable" data-texture="dots">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Life OS｜極簡日系個人生活手帳</title>
+    <meta
+      name="description"
+      content="極簡日系溫潤手帳風格的個人生活管理儀表板——整合今日焦點、目標追蹤、日常洞察、財務狀況、思緒碎片、高光時刻、愛情、友情與靈感庫。"
+    />
+    <meta name="theme-color" content="#FAF7F2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1D1B1A" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Life OS" />
+    <link rel="manifest" href="./manifest.json" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23FAF7F2'/%3E%3Crect x='26' y='20' width='76' height='88' rx='12' fill='%23FFFDF9' stroke='%23E6DFD3' stroke-width='4'/%3E%3Cpath d='M74 20h14v28l-7-5.5L74 48V20z' fill='%236D8B74'/%3E%3Ccircle cx='88' cy='82' r='5' fill='%23C97B63'/%3E%3C/svg%3E"
+    />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('lifeos_data_v1');
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          var prefs = parsed && parsed.preferences;
+          if (!prefs) return;
+          if (prefs.theme === 'dark' || prefs.theme === 'light') {
+            document.documentElement.setAttribute('data-theme', prefs.theme);
+          }
+          if (prefs.density === 'compact' || prefs.density === 'comfortable') {
+            document.documentElement.setAttribute('data-density', prefs.density);
+          }
+          if (prefs.paperTexture === 'dots' || prefs.paperTexture === 'grid' || prefs.paperTexture === 'none') {
+            document.documentElement.setAttribute('data-texture', prefs.paperTexture);
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-paper text-ink antialiased selection:bg-matcha/20 selection:text-ink">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

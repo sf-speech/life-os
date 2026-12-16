@@ -23,6 +23,7 @@ export function migrateData(raw) {
   // Deep-merge sections defensively onto schema defaults
   return {
     schemaVersion: SCHEMA_VERSION,
+    demoDataVersion: working.demoDataVersion ?? base.demoDataVersion,
     lastUpdated: working.lastUpdated || getLocalISOString(),
     isDemoData: Boolean(working.isDemoData),
     lastManualBackupAt: working.lastManualBackupAt ?? null,
@@ -33,6 +34,12 @@ export function migrateData(raw) {
         Array.isArray(working.preferences?.customQuotes) && working.preferences.customQuotes.length > 0
           ? working.preferences.customQuotes
           : base.preferences.customQuotes,
+      favoriteQuotes: Array.isArray(working.preferences?.favoriteQuotes)
+        ? working.preferences.favoriteQuotes
+        : base.preferences.favoriteQuotes,
+      customHighlightEmojis: Array.isArray(working.preferences?.customHighlightEmojis)
+        ? working.preferences.customHighlightEmojis
+        : [],
     },
     dailyPulse: {
       logsByDate: {

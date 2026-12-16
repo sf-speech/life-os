@@ -1,6 +1,7 @@
 import { getLocalISOString } from '../utils/date';
 
 export const SCHEMA_VERSION = 1;
+export const DEMO_DATA_VERSION = 2;
 
 /**
  * Exact 9-Module Registry (Bilingual titles per user specification)
@@ -92,6 +93,44 @@ export const MODULES = [
 // Desired Mobile Bottom Tab order: 今日焦點、目標追蹤、高光時刻、思緒碎片
 export const MOBILE_PRIMARY_IDS = ['today-focus', 'goal-tracking', 'highlights', 'quick-notes'];
 
+// 10 Curated Day Tone Presets
+export const DAY_TONE_PRESETS = [
+  '平靜而專注',
+  '慢慢沉澱',
+  '高效推進',
+  '輕快有餘裕',
+  '溫柔而堅定',
+  '充電休息',
+  '充滿靈感',
+  '感恩知足',
+  '勇敢新嘗試',
+  '隨心自在',
+];
+
+// Curated Hobonichi Mood Stamp Categories for Highlights
+export const HIGHLIGHT_EMOJI_GROUPS = [
+  {
+    id: 'healing',
+    label: '日常治癒',
+    emojis: ['☕', '🌿', '📚', '🕯️', '🛁', '🌙', '🎵', '✍️'],
+  },
+  {
+    id: 'food',
+    label: '美食探索',
+    emojis: ['🍜', '🍰', '🥐', '🥂', '🍵', '🍣', '🍦', '🍲'],
+  },
+  {
+    id: 'adventure',
+    label: '出行冒險',
+    emojis: ['🌅', '⛰️', '🌊', '🚲', '📸', '✈️', '🎨', '🌸'],
+  },
+  {
+    id: 'heart',
+    label: '心靈與愛',
+    emojis: ['✨', '💛', '🫶', '🌱', '🎁', '🎬', '🐾', '🌈'],
+  },
+];
+
 export const BOOK_STATUS_META = {
   want_to_read: { label: '想讀', tone: 'mist' },
   reading: { label: '閱讀中', tone: 'matcha' },
@@ -173,6 +212,7 @@ export const DEFAULT_QUOTES = [
 export function createEmptyData() {
   return {
     schemaVersion: SCHEMA_VERSION,
+    demoDataVersion: DEMO_DATA_VERSION,
     lastUpdated: getLocalISOString(),
     isDemoData: false,
     lastManualBackupAt: null,
@@ -180,11 +220,14 @@ export function createEmptyData() {
       theme: 'light',
       density: 'comfortable',
       paperTexture: 'dots',
-      wuxingNote: '喜木火・多行公園與曬太陽',
+      birthDate: '1998-09-23',
+      wuxingNote: '98/9/23 癸水・金水旺，喜木火暖局',
       partnerName: '另一半',
       currency: 'HKD',
       customQuotes: [...DEFAULT_QUOTES],
+      favoriteQuotes: [DEFAULT_QUOTES[0]],
       activeQuoteIndex: 0,
+      customHighlightEmojis: [],
     },
     dailyPulse: {
       logsByDate: {},
@@ -225,7 +268,7 @@ export function createEmptyData() {
       entries: [],
     },
     social: {
-      groups: ['摯友', '大學同學', '同事', '興趣圈', '家人'],
+      groups: ['較親近', '較疏'],
       friends: [],
       meetups: [],
     },

@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { MODULES, createEmptyData } from '../types/schema';
+import { DEMO_DATA_VERSION, MODULES, createEmptyData } from '../types/schema';
 import { createMockData } from '../types/mockData';
 import { migrateData } from './migration';
 import {
@@ -49,7 +49,35 @@ export function LifeOSProvider({ children }) {
   const [data, setData] = useState(() => {
     const stored = loadStoredData();
     if (stored) {
-      return migrateData(stored);
+      const migrated = migrateData(stored);
+      if (migrated.isDemoData && (migrated.demoDataVersion || 1) < DEMO_DATA_VERSION) {
+        const refreshed = createMockData();
+        const merged = {
+          ...refreshed,
+          preferences: {
+            ...refreshed.preferences,
+            theme: migrated.preferences?.theme || refreshed.preferences.theme,
+            density: migrated.preferences?.density || refreshed.preferences.density,
+            paperTexture:
+              migrated.preferences?.paperTexture || refreshed.preferences.paperTexture,
+            partnerName:
+              migrated.preferences?.partnerName || refreshed.preferences.partnerName,
+            birthDate:
+              migrated.preferences?.birthDate || refreshed.preferences.birthDate,
+            favoriteQuotes:
+              migrated.preferences?.favoriteQuotes?.length > 0
+                ? migrated.preferences.favoriteQuotes
+                : refreshed.preferences.favoriteQuotes,
+            customHighlightEmojis:
+              migrated.preferences?.customHighlightEmojis?.length > 0
+                ? migrated.preferences.customHighlightEmojis
+                : refreshed.preferences.customHighlightEmojis,
+          },
+        };
+        saveStoredData(merged);
+        return merged;
+      }
+      return migrated;
     }
     const demo = createMockData();
     saveStoredData(demo);
@@ -570,6 +598,79 @@ export function LifeOSProvider({ children }) {
     [updateData]
   );
 
+  const toggleFavoriteQuote = useCallback(
+    (quoteText) => {
+      const text = (quoteText || '').trim();
+      if (!text) return;
+      const existing = dataRef.current.preferences?.favoriteQuotes || [];
+      const isFav = existing.includes(text);
+      updateData((prev) => {
+        const curr = prev.preferences?.favoriteQuotes || [];
+        const next = isFav ? curr.filter((q) => q !== text) : [text, ...curr.filter((q) => q !== text)];
+        return {
+          ...prev,
+          preferences: {
+            ...prev.preferences,
+            favoriteQuotes: next,
+          },
+        };
+      });
+      showToast({
+        message: isFav ? '已從喜愛句子移除' : '已收藏呢句每日一句 ★',
+        tone: isFav ? 'info' : 'success',
+      });
+    },
+    [updateData, showToast]
+  );
+
+  const addCustomHighlightEmoji = useCallback(
+    (emoji) => {
+      const cleaned = (emoji || '').trim();
+      if (!cleaned) return;
+      updateData((prev) => {
+        const curr = prev.preferences?.customHighlightEmojis || [];
+        if (curr.includes(cleaned)) return prev;
+        return {
+          ...prev,
+          preferences: {
+            ...prev.preferences,
+            customHighlightEmojis: [cleaned, ...curr].slice(0, 16),
+          },
+        };
+      });
+    },
+    [updateData]
+  );
+
+  const removeCustomHighlightEmoji = useCallback(
+    (emoji) => {
+      updateData((prev) => ({
+        ...prev,
+        preferences: {
+          ...prev.preferences,
+          customHighlightEmojis: (prev.preferences?.customHighlightEmojis || []).filter(
+            (e) => e !== emoji
+          ),
+        },
+      }));
+    },
+    [updateData]
+  );
+
+  const setBirthDate = useCallback(
+    (birthDate) => {
+      updateData((prev) => ({
+        ...prev,
+        preferences: {
+          ...prev.preferences,
+          birthDate: birthDate || '1998-09-23',
+        },
+      }));
+      showToast({ message: '已更新個人流日出生日期設定', tone: 'success' });
+    },
+    [updateData, showToast]
+  );
+
   const requestConfirm = useCallback((options) => {
     setConfirmState(options);
   }, []);
@@ -591,6 +692,9 @@ export function LifeOSProvider({ children }) {
           paperTexture: prev.preferences.paperTexture,
           wuxingNote: prev.preferences.wuxingNote,
           partnerName: prev.preferences.partnerName,
+          birthDate: prev.preferences.birthDate,
+          favoriteQuotes: prev.preferences.favoriteQuotes || [],
+          customHighlightEmojis: prev.preferences.customHighlightEmojis || [],
         },
       };
     });
@@ -663,6 +767,10 @@ export function LifeOSProvider({ children }) {
     cycleQuote,
     addCustomQuote,
     setWuxingNote,
+    toggleFavoriteQuote,
+    addCustomHighlightEmoji,
+    removeCustomHighlightEmoji,
+    setBirthDate,
     clearDemoData,
     loadDemoData,
     isSettingsOpen,

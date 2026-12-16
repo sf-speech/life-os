@@ -45,6 +45,7 @@ export function SettingsModal() {
     setTheme,
     setDensity,
     setPaperTexture,
+    setBirthDate,
     clearDemoData,
     loadDemoData,
     requestConfirm,
@@ -82,7 +83,7 @@ export function SettingsModal() {
 
   if (!isSettingsOpen) return null;
 
-  const { theme, density, paperTexture, partnerName, wuxingNote } = data.preferences;
+  const { theme, density, paperTexture, partnerName, wuxingNote, birthDate } = data.preferences;
 
   const handleClearDemo = () => {
     requestConfirm({
@@ -406,7 +407,7 @@ export function SettingsModal() {
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <label className="text-xs font-semibold text-muted">
                   伴侶稱呼（用於愛情與靈感關聯）
@@ -438,6 +439,18 @@ export function SettingsModal() {
                   }
                   placeholder="例如：喜木火・多行公園"
                   className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-matcha"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-muted">
+                  出生日期（流日建議參考）
+                </label>
+                <input
+                  type="date"
+                  value={birthDate || '1998-09-23'}
+                  onChange={(e) => setBirthDate(e.target.value)}
+                  className="tabular-nums mt-1.5 w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-matcha"
                 />
               </div>
             </div>

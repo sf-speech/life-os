@@ -1,31 +1,42 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ChevronDown,
   Cloud,
   CloudOff,
   Columns2,
+  Compass,
   Download,
   Moon,
   Plus,
   RefreshCw,
   Settings,
   Sparkles,
+  Star,
   Sun,
+  X,
 } from 'lucide-react';
 import { useLifeOS } from '../../store/LifeOSContext';
-import { formatChineseDate, getDailyGanZhi } from '../../utils/date';
+import { DAY_TONE_PRESETS } from '../../types/schema';
+import {
+  formatChineseDate,
+  getDailyGanZhi,
+  getPersonalDailyAdvice,
+} from '../../utils/date';
 import { InlineEditable } from '../ui/InlineEditable';
 
 export function DailyPulseBar() {
   const {
     data,
     todayStr,
+    updateData,
     syncState,
     toggleTheme,
     toggleDensity,
     setDayTone,
     cycleQuote,
     addCustomQuote,
+    toggleFavoriteQuote,
     setWuxingNote,
     openSettings,
     setIsConflictModalOpen,
@@ -35,15 +46,50 @@ export function DailyPulseBar() {
 
   const [addingQuote, setAddingQuote] = useState(false);
   const [quoteDraft, setQuoteDraft] = useState('');
+  const [toneMenuOpen, setToneMenuOpen] = useState(false);
+  const [toneDraft, setToneDraft] = useState('');
+  const [favQuotesOpen, setFavQuotesOpen] = useState(false);
+  const [ganZhiOpen, setGanZhiOpen] = useState(false);
+
+  const headerRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (headerRef.current && !headerRef.current.contains(e.target)) {
+        setToneMenuOpen(false);
+        setFavQuotesOpen(false);
+        setGanZhiOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') {
+        setToneMenuOpen(false);
+        setFavQuotesOpen(false);
+        setGanZhiOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, []);
 
   const todayLabel = useMemo(() => formatChineseDate(todayStr), [todayStr]);
   const ganZhi = useMemo(() => getDailyGanZhi(new Date()), [todayStr]);
+  const advice = useMemo(
+    () => getPersonalDailyAdvice(ganZhi, data.preferences.birthDate || '1998-09-23'),
+    [ganZhi, data.preferences.birthDate]
+  );
 
   const dayTone = data.dailyPulse.logsByDate[todayStr]?.dayTone ?? '';
   const quotes = data.preferences.customQuotes || [];
   const activeQuote =
     quotes[(data.preferences.activeQuoteIndex || 0) % Math.max(1, quotes.length)] ||
     '慢慢來，比較快。';
+  const favoriteQuotes = data.preferences.favoriteQuotes || [];
+  const isQuoteFavorited = favoriteQuotes.includes(activeQuote);
 
   const isDark = data.preferences.theme === 'dark';
   const isCompact = data.preferences.density === 'compact';
@@ -55,6 +101,32 @@ export function DailyPulseBar() {
       setQuoteDraft('');
     }
     setAddingQuote(false);
+  };
+
+  const handleSelectTone = (tone) => {
+    const trimmed = tone.trim();
+    if (!trimmed) return;
+    setDayTone(trimmed);
+    setToneDraft('');
+    setToneMenuOpen(false);
+  };
+
+  const handleSelectFavoriteQuote = (quote) => {
+    updateData((prev) => {
+      const list = prev.preferences.customQuotes || [];
+      const idx = list.indexOf(quote);
+      const nextList = idx >= 0 ? list : [quote, ...list];
+      const nextIdx = idx >= 0 ? idx : 0;
+      return {
+        ...prev,
+        preferences: {
+          ...prev.preferences,
+          customQuotes: nextList,
+          activeQuoteIndex: nextIdx,
+        },
+      };
+    });
+    setFavQuotesOpen(false);
   };
 
   const renderSyncPill = () => {
@@ -133,37 +205,104 @@ export function DailyPulseBar() {
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-paper/92 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-2.5 lg:px-6 lg:py-3">
-        {/* Top Row: Day Tone + Right Utility Controls */}
+    <header
+      ref={headerRef}
+      className="sticky top-0 z-30 border-b border-line bg-paper/92 backdrop-blur-md"
+    >
+      <div className="mx-auto flex max-w-7xl flex-col gap-1.5 px-3 py-2 sm:gap-2 sm:px-4 sm:py-2.5 lg:px-6 lg:py-3">
+        {/* Top Row: Day Tone (10 presets + custom) + Right Utility Controls */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="tabular-nums rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-medium text-muted">
+            <span className="tabular-nums rounded-full border border-line bg-card px-2 py-0.5 text-[11px] font-medium text-muted sm:px-2.5 sm:text-xs">
               {todayLabel}
             </span>
-            <div className="flex flex-wrap items-center text-sm font-medium text-ink sm:text-base">
+            <div className="relative flex flex-wrap items-center text-[13px] font-medium text-ink sm:text-base">
               <span>今天是一個</span>
-              <InlineEditable
-                value={dayTone}
-                onSave={setDayTone}
-                placeholder="平靜、有方向"
-                maxLength={24}
-                className="mx-1 border-b border-dashed border-matcha/60 font-semibold text-matcha"
-                inputClassName="mx-1 w-32 text-sm font-medium sm:w-36"
-              />
+              <button
+                type="button"
+                onClick={() => {
+                  setToneMenuOpen((v) => !v);
+                  setFavQuotesOpen(false);
+                  setGanZhiOpen(false);
+                }}
+                title="點擊揀選 10 個常用定調或自訂"
+                className="mx-1 inline-flex items-center gap-1 rounded-lg border border-matcha/35 bg-matcha/10 px-2 py-0.5 font-semibold text-matcha transition-colors hover:bg-matcha/18"
+              >
+                <span>{dayTone || '平靜、有方向'}</span>
+                <ChevronDown size={13} strokeWidth={1.75} />
+              </button>
               <span>的一天</span>
+
+              {toneMenuOpen && (
+                <div className="animate-fade-in absolute left-0 top-full z-40 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-card p-3 shadow-float sm:w-80">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-xs font-semibold text-ink">
+                      今日定調・10 個常用選項
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setToneMenuOpen(false)}
+                      className="rounded-lg p-1 text-muted hover:bg-subtle hover:text-ink"
+                    >
+                      <X size={13} strokeWidth={1.75} />
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {DAY_TONE_PRESETS.map((preset) => {
+                      const active = dayTone === preset;
+                      return (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => handleSelectTone(preset)}
+                          className={[
+                            'rounded-full border px-2.5 py-1 text-xs transition-colors',
+                            active
+                              ? 'border-matcha bg-matcha text-paper font-medium'
+                              : 'border-line bg-paper text-ink hover:border-matcha/50 hover:bg-matcha/8',
+                          ].join(' ')}
+                        >
+                          {preset}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleSelectTone(toneDraft);
+                    }}
+                    className="mt-2.5 flex items-center gap-1.5 border-t border-line pt-2.5"
+                  >
+                    <input
+                      type="text"
+                      value={toneDraft}
+                      onChange={(e) => setToneDraft(e.target.value)}
+                      placeholder="或輸入自訂字詞..."
+                      maxLength={24}
+                      className="min-w-0 flex-1 rounded-xl border border-line bg-paper px-2.5 py-1 text-xs text-ink outline-none focus:border-matcha"
+                    />
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-matcha px-2.5 py-1 text-xs font-medium text-paper transition-opacity hover:opacity-90"
+                    >
+                      套用
+                    </button>
+                  </form>
+                </div>
+              )}
             </div>
           </div>
 
           {/* Right Controls */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 sm:gap-1.5">
             {renderSyncPill()}
 
             <button
               type="button"
               onClick={toggleDensity}
               title={`切換視覺密度（目前：${isCompact ? '緊湊' : '舒適'}）`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-card px-2.5 py-1.5 text-xs font-medium text-muted transition-colors hover:border-matcha/40 hover:text-ink"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-card px-2 py-1.5 text-xs font-medium text-muted transition-colors hover:border-matcha/40 hover:text-ink sm:px-2.5"
             >
               <Columns2 size={14} strokeWidth={1.75} />
               <span className="hidden md:inline">{isCompact ? '緊湊' : '舒適'}</span>
@@ -177,9 +316,9 @@ export function DailyPulseBar() {
               className="inline-flex items-center justify-center rounded-xl border border-line bg-card p-1.5 text-muted transition-colors hover:border-matcha/40 hover:text-ink"
             >
               {isDark ? (
-                <Sun size={16} strokeWidth={1.75} className="text-matcha" />
+                <Sun size={15} strokeWidth={1.75} className="text-matcha" />
               ) : (
-                <Moon size={16} strokeWidth={1.75} />
+                <Moon size={15} strokeWidth={1.75} />
               )}
             </button>
 
@@ -190,14 +329,14 @@ export function DailyPulseBar() {
               title="設定、同步與備份"
               className="inline-flex items-center justify-center rounded-xl border border-line bg-card p-1.5 text-muted transition-colors hover:border-matcha/40 hover:text-ink"
             >
-              <Settings size={16} strokeWidth={1.75} />
+              <Settings size={15} strokeWidth={1.75} />
             </button>
           </div>
         </div>
 
-        {/* Second Row: Daily Quote + Lightweight GanZhi & WuXing Tag */}
-        <div className="flex flex-col gap-1.5 border-t border-line/60 pt-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 flex-1 items-center gap-2">
+        {/* Second Row: Daily Quote + Star Favorite + Personalized 98/9/23 GanZhi & WuXing Advice */}
+        <div className="flex flex-col gap-1 border-t border-line/60 pt-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:pt-2">
+          <div className="relative flex min-w-0 flex-1 items-center gap-1.5">
             {addingQuote ? (
               <form onSubmit={handleSaveCustomQuote} className="flex flex-1 items-center gap-2">
                 <input
@@ -227,10 +366,41 @@ export function DailyPulseBar() {
               </form>
             ) : (
               <>
-                <p className="truncate text-xs leading-relaxed text-muted sm:text-[13px]">
+                <p className="truncate text-[11px] leading-relaxed text-muted sm:text-[13px]">
                   「{activeQuote}」
                 </p>
-                <div className="flex shrink-0 items-center gap-1">
+                <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+                  <button
+                    type="button"
+                    onClick={() => toggleFavoriteQuote(activeQuote)}
+                    aria-label="收藏喜愛句子"
+                    title={isQuoteFavorited ? '已收藏（點擊移除）' : '按星收藏呢句句子'}
+                    className={[
+                      'rounded-lg p-1 transition-colors',
+                      isQuoteFavorited
+                        ? 'bg-terracotta/12 text-terracotta hover:bg-terracotta/20'
+                        : 'text-muted hover:bg-subtle hover:text-terracotta',
+                    ].join(' ')}
+                  >
+                    <Star
+                      size={13}
+                      strokeWidth={1.75}
+                      fill={isQuoteFavorited ? 'currentColor' : 'none'}
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFavQuotesOpen((v) => !v);
+                      setToneMenuOpen(false);
+                      setGanZhiOpen(false);
+                    }}
+                    title="瀏覽已收藏句子"
+                    className="tabular-nums inline-flex items-center gap-1 rounded-lg border border-line/80 bg-card px-1.5 py-0.5 text-[10px] font-medium text-muted transition-colors hover:border-matcha/40 hover:text-ink"
+                  >
+                    <span>收藏</span>
+                    <span className="text-terracotta">{favoriteQuotes.length}</span>
+                  </button>
                   <button
                     type="button"
                     onClick={cycleQuote}
@@ -248,26 +418,81 @@ export function DailyPulseBar() {
                     <Plus size={12} strokeWidth={1.75} />
                   </button>
                 </div>
+
+                {favQuotesOpen && (
+                  <div className="animate-fade-in absolute left-0 top-full z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-card p-3 shadow-float">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-xs font-semibold text-ink">
+                        已收藏嘅句子 ({favoriteQuotes.length})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setFavQuotesOpen(false)}
+                        className="rounded-lg p-1 text-muted hover:bg-subtle hover:text-ink"
+                      >
+                        <X size={13} strokeWidth={1.75} />
+                      </button>
+                    </div>
+                    {favoriteQuotes.length === 0 ? (
+                      <p className="py-2 text-xs text-muted">
+                        未有收藏句子，點擊句子旁邊嘅 ★ 即可保存！
+                      </p>
+                    ) : (
+                      <ul className="max-h-56 space-y-1.5 overflow-y-auto pr-0.5">
+                        {favoriteQuotes.map((q) => (
+                          <li
+                            key={q}
+                            className="flex items-start justify-between gap-2 rounded-xl border border-line/70 bg-paper px-2.5 py-1.5 text-xs"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => handleSelectFavoriteQuote(q)}
+                              className="min-w-0 flex-1 text-left leading-relaxed text-ink hover:text-matcha"
+                            >
+                              「{q}」
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggleFavoriteQuote(q)}
+                              title="取消收藏"
+                              className="shrink-0 rounded p-1 text-terracotta hover:bg-terracotta/12"
+                            >
+                              <Star size={12} strokeWidth={1.75} fill="currentColor" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
               </>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <div
-              title={`流日參考：${ganZhi.fullLabel}（日干屬${ganZhi.dayElement}・日支屬${ganZhi.branchElement}）`}
-              className="tabular-nums inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-muted"
+          {/* Right side: GanZhi + 98/9/23 Personalized Advice Pill & WuXing tag */}
+          <div className="relative flex flex-wrap items-center gap-1.5 text-xs">
+            <button
+              type="button"
+              onClick={() => {
+                setGanZhiOpen((v) => !v);
+                setToneMenuOpen(false);
+                setFavQuotesOpen(false);
+              }}
+              title="點擊查看對 1998-09-23 出世者嘅今日專屬流日建議"
+              className="tabular-nums inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] text-muted transition-colors hover:border-terracotta/50 hover:text-ink"
             >
-              <Sparkles size={12} strokeWidth={1.75} className="text-terracotta" />
-              <span>
+              <Sparkles size={11} strokeWidth={1.75} className="shrink-0 text-terracotta" />
+              <span className="hidden sm:inline">
                 {ganZhi.yearPillar} {ganZhi.monthPillar}
               </span>
               <span className="font-semibold text-ink">{ganZhi.dayPillar}</span>
-              <span className="rounded bg-subtle px-1.5 text-[11px] text-muted">
+              <span className="rounded bg-subtle px-1 text-[10px] text-muted">
                 {ganZhi.dayElement}
               </span>
-            </div>
+              <span className="text-terracotta font-medium">· {advice.shortTip}</span>
+            </button>
 
-            <div className="inline-flex items-center rounded-full border border-line bg-subtle/60 px-2 py-0.5 text-muted">
+            <div className="hidden items-center rounded-full border border-line bg-subtle/60 px-2 py-0.5 text-muted sm:inline-flex">
               <InlineEditable
                 value={data.preferences.wuxingNote}
                 onSave={setWuxingNote}
@@ -277,6 +502,52 @@ export function DailyPulseBar() {
                 inputClassName="w-36 text-[11px]"
               />
             </div>
+
+            {ganZhiOpen && (
+              <div className="animate-fade-in absolute right-0 top-full z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-card p-3.5 shadow-float">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
+                      <Compass size={14} strokeWidth={1.75} className="text-terracotta" />
+                      <span>個人流日建議（{advice.birthLabel}）</span>
+                    </div>
+                    <p className="tabular-nums mt-0.5 text-[11px] font-medium text-matcha">
+                      {advice.natalShort}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setGanZhiOpen(false)}
+                    className="rounded-lg p-1 text-muted hover:bg-subtle hover:text-ink"
+                  >
+                    <X size={13} strokeWidth={1.75} />
+                  </button>
+                </div>
+
+                <p className="mt-2 rounded-xl bg-subtle/60 px-2.5 py-1.5 text-[11px] leading-relaxed text-muted">
+                  {advice.natalTraits}
+                </p>
+                <p className="mt-2 text-xs leading-relaxed text-ink">
+                  {advice.detailTip}
+                </p>
+
+                <div className="mt-2.5 flex items-center justify-between border-t border-line pt-2 text-[11px]">
+                  <span className="truncate text-muted">
+                    備註：{data.preferences.wuxingNote || '未設定'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGanZhiOpen(false);
+                      openSettings('appearance');
+                    }}
+                    className="shrink-0 font-medium text-matcha hover:underline"
+                  >
+                    改出生日期 →
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

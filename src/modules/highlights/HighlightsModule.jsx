@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useLifeOS } from '../../store/LifeOSContext';
 import { useToast } from '../../store/ToastContext';
-import { HIGHLIGHT_CATEGORIES } from '../../types/schema';
+import { HIGHLIGHT_CATEGORIES, HIGHLIGHT_EMOJI_GROUPS } from '../../types/schema';
 import {
   formatFullChineseDate,
   formatMonthLabel,
@@ -27,15 +27,14 @@ import { BentoCard } from '../../components/ui/BentoCard';
 import { Badge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/EmptyState';
 
-const MOOD_EMOJIS = [
-  '🌅', '☕', '🌿', '🎨', '🥂',
-  '⛰️', '📚', '🎵', '🍜', '✨',
-  '💛', '🌙', '🌊', '🍰', '📸',
-  '🚲', '🌸', '🎬', '🕯️', '🌱',
-];
-
 export function HighlightsModule() {
-  const { data, updateData, mutateWithUndo } = useLifeOS();
+  const {
+    data,
+    updateData,
+    mutateWithUndo,
+    addCustomHighlightEmoji,
+    removeCustomHighlightEmoji,
+  } = useLifeOS();
   const { showToast } = useToast();
 
   const today = getLocalDateStr();
@@ -62,6 +61,9 @@ export function HighlightsModule() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [emoji, setEmoji] = useState('✨');
+  const [emojiGroupId, setEmojiGroupId] = useState('nature');
+  const [customEmojiInput, setCustomEmojiInput] = useState('');
+  const [quickStampId, setQuickStampId] = useState(null);
   const [formDate, setFormDate] = useState(today);
   const [category, setCategory] = useState('play');
   const [isNewStuff, setIsNewStuff] = useState(false);
@@ -381,32 +383,125 @@ export function HighlightsModule() {
 
               {editorOpen ? (
                 <form onSubmit={handleSaveHighlight} className="mt-4 space-y-3">
-                  <div>
-                    <label className="text-xs font-medium text-muted">心情 Emoji</label>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {MOOD_EMOJIS.map((em) => (
+                  <div className="rounded-2xl border border-line bg-paper/75 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-matcha/40 bg-card text-2xl shadow-card">
+                          {emoji || '✨'}
+                        </div>
+                        <div>
+                          <div className="text-xs font-semibold text-ink">Hobonichi 心情印章</div>
+                          <p className="text-[10px] text-muted">揀選印章貼落月曆，或貼上自訂 Emoji</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Stamp Category Pills */}
+                    <div className="mt-2.5 flex flex-wrap gap-1">
+                      {HIGHLIGHT_EMOJI_GROUPS.map((grp) => (
                         <button
-                          key={em}
+                          key={grp.id}
                           type="button"
-                          onClick={() => setEmoji(em)}
+                          onClick={() => setEmojiGroupId(grp.id)}
                           className={[
-                            'flex h-8 w-8 items-center justify-center rounded-lg border text-base transition-all',
-                            emoji === em
-                              ? 'border-matcha bg-matcha/15 scale-105'
-                              : 'border-line bg-paper hover:bg-subtle',
+                            'rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors',
+                            emojiGroupId === grp.id
+                              ? 'border-matcha bg-matcha/15 text-matcha'
+                              : 'border-line bg-card text-muted hover:text-ink',
                           ].join(' ')}
                         >
-                          {em}
+                          {grp.label}
                         </button>
                       ))}
+                      {(data.preferences.customHighlightEmojis || []).length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setEmojiGroupId('custom')}
+                          className={[
+                            'rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors',
+                            emojiGroupId === 'custom'
+                              ? 'border-terracotta bg-terracotta/15 text-terracotta'
+                              : 'border-line bg-card text-muted hover:text-ink',
+                          ].join(' ')}
+                        >
+                          我的專屬 ({data.preferences.customHighlightEmojis.length})
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Stamp Grid */}
+                    <div className="mt-2.5 grid grid-cols-8 gap-1.5">
+                      {emojiGroupId === 'custom'
+                        ? (data.preferences.customHighlightEmojis || []).map((em) => (
+                            <div key={em} className="group relative">
+                              <button
+                                type="button"
+                                onClick={() => setEmoji(em)}
+                                className={[
+                                  'flex h-8 w-full items-center justify-center rounded-xl border text-base transition-all hover:-translate-y-0.5',
+                                  emoji === em
+                                    ? 'border-matcha bg-matcha/18 ring-2 ring-matcha/30 scale-105'
+                                    : 'border-line bg-card hover:bg-subtle',
+                                ].join(' ')}
+                              >
+                                {em}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => removeCustomHighlightEmoji(em)}
+                                aria-label={`移除自訂印章 ${em}`}
+                                className="absolute -right-1 -top-1 hidden h-4 w-4 items-center justify-center rounded-full bg-card text-[10px] text-muted shadow-card hover:text-terracotta group-hover:flex"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          ))
+                        : (
+                            HIGHLIGHT_EMOJI_GROUPS.find((g) => g.id === emojiGroupId)
+                              ?.emojis || HIGHLIGHT_EMOJI_GROUPS[0].emojis
+                          ).map((em) => (
+                            <button
+                              key={em}
+                              type="button"
+                              onClick={() => setEmoji(em)}
+                              className={[
+                                'flex h-8 w-full items-center justify-center rounded-xl border text-base transition-all hover:-translate-y-0.5',
+                                emoji === em
+                                  ? 'border-matcha bg-matcha/18 ring-2 ring-matcha/30 scale-105'
+                                  : 'border-line bg-card hover:bg-subtle',
+                              ].join(' ')}
+                            >
+                              {em}
+                            </button>
+                          ))}
+                    </div>
+
+                    {/* Custom Emoji Adder */}
+                    <div className="mt-2.5 flex items-center gap-1.5 border-t border-line/60 pt-2">
                       <input
                         type="text"
-                        value={emoji}
-                        onChange={(e) => setEmoji(e.target.value)}
+                        value={customEmojiInput}
+                        onChange={(e) => setCustomEmojiInput(e.target.value)}
                         maxLength={4}
-                        aria-label="自訂 Emoji"
-                        className="h-8 w-12 rounded-lg border border-line bg-paper text-center text-sm outline-none focus:border-matcha"
+                        placeholder="自訂 Emoji (如 🪴)"
+                        aria-label="輸入自訂 Emoji"
+                        className="min-w-0 flex-1 rounded-xl border border-line bg-card px-2.5 py-1 text-xs text-ink outline-none focus:border-matcha"
                       />
+                      <button
+                        type="button"
+                        disabled={!customEmojiInput.trim()}
+                        onClick={() => {
+                          const val = customEmojiInput.trim();
+                          if (!val) return;
+                          setEmoji(val);
+                          addCustomHighlightEmoji(val);
+                          setCustomEmojiInput('');
+                          showToast({ message: `已將 ${val} 加入專屬印章庫`, tone: 'success' });
+                        }}
+                        className="rounded-xl border border-matcha/40 bg-matcha/12 px-2.5 py-1 text-[11px] font-medium text-matcha transition-colors hover:bg-matcha/20 disabled:opacity-40"
+                      >
+                        加入印章庫
+                      </button>
                     </div>
                   </div>
 
@@ -544,7 +639,16 @@ export function HighlightsModule() {
                       <div key={item.id} className="space-y-3 border-b border-line/60 pb-4 last:border-b-0 last:pb-0">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-2xl">{item.emoji}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setQuickStampId((cur) => (cur === item.id ? null : item.id))
+                              }
+                              title="點擊快速更換心情印章"
+                              className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-paper text-xl transition-transform hover:scale-105 hover:border-matcha"
+                            >
+                              {item.emoji}
+                            </button>
                             <Badge tone={cat.tone}>
                               {cat.emoji} {cat.label}
                             </Badge>
@@ -571,6 +675,58 @@ export function HighlightsModule() {
                             </button>
                           </div>
                         </div>
+
+                        {quickStampId === item.id && (
+                          <div className="animate-fade-in flex flex-wrap items-center gap-1 rounded-xl border border-matcha/35 bg-paper/90 p-2">
+                            <span className="mr-1 text-[11px] font-medium text-muted">
+                              快速換印章：
+                            </span>
+                            {[
+                              '🌅',
+                              '☕',
+                              '🥂',
+                              '🎨',
+                              '🌿',
+                              '⛰️',
+                              '🍜',
+                              '✨',
+                              '💛',
+                              '📸',
+                              '🌱',
+                              '🌙',
+                              ...(data.preferences.customHighlightEmojis || []),
+                            ]
+                              .filter((v, idx, arr) => arr.indexOf(v) === idx)
+                              .slice(0, 14)
+                              .map((em) => (
+                                <button
+                                  key={em}
+                                  type="button"
+                                  onClick={() => {
+                                    updateData((prev) => ({
+                                      ...prev,
+                                      highlights: {
+                                        ...prev.highlights,
+                                        items: prev.highlights.items.map((h) =>
+                                          h.id === item.id ? { ...h, emoji: em } : h
+                                        ),
+                                      },
+                                    }));
+                                    setQuickStampId(null);
+                                    showToast({ message: `已換上心情印章 ${em}`, tone: 'success' });
+                                  }}
+                                  className={[
+                                    'flex h-7 w-7 items-center justify-center rounded-lg border text-sm transition-transform hover:scale-110',
+                                    item.emoji === em
+                                      ? 'border-matcha bg-matcha/15'
+                                      : 'border-line bg-card',
+                                  ].join(' ')}
+                                >
+                                  {em}
+                                </button>
+                              ))}
+                          </div>
+                        )}
 
                         <p className="text-sm font-medium leading-relaxed text-ink">
                           {item.description}

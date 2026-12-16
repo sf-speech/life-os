@@ -8,6 +8,7 @@ export function BookFormModal({ open, initialBook = null, onClose, onSave }) {
   const [category, setCategory] = useState('個人成長');
   const [status, setStatus] = useState('want_to_read');
   const [rating, setRating] = useState(0);
+  const [coverImage, setCoverImage] = useState('');
 
   useEffect(() => {
     if (!open) return;
@@ -17,12 +18,14 @@ export function BookFormModal({ open, initialBook = null, onClose, onSave }) {
       setCategory(initialBook.category || '個人成長');
       setStatus(initialBook.status || 'want_to_read');
       setRating(initialBook.rating || 0);
+      setCoverImage(initialBook.coverImage || '');
     } else {
       setTitle('');
       setAuthor('');
       setCategory('個人成長');
       setStatus('want_to_read');
       setRating(0);
+      setCoverImage('');
     }
   }, [open, initialBook]);
 
@@ -37,6 +40,7 @@ export function BookFormModal({ open, initialBook = null, onClose, onSave }) {
       category: category.trim() || '綜合閱讀',
       status,
       rating,
+      coverImage: coverImage.trim(),
     });
     onClose();
   };
@@ -93,6 +97,17 @@ export function BookFormModal({ open, initialBook = null, onClose, onSave }) {
                 className="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2 text-xs text-ink outline-none focus:border-matcha"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="text-xs font-medium text-muted">封面圖片網址（選填）</label>
+            <input
+              type="text"
+              value={coverImage}
+              onChange={(e) => setCoverImage(e.target.value)}
+              placeholder="./covers/book_01.jpg 或 https://..."
+              className="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2 text-xs text-ink outline-none focus:border-matcha"
+            />
           </div>
 
           <div>

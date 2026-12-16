@@ -1,4 +1,5 @@
 import {
+  DEMO_DATA_VERSION,
   SCHEMA_VERSION,
   DEFAULT_QUOTES,
   DEFAULT_BUDGET_CATEGORIES,
@@ -13,9 +14,240 @@ import {
   getLocalISOString,
 } from '../utils/date';
 
+const REAL_BOOKS_DATA = [
+  {
+    id: 'book_01',
+    title: '不說話的女孩：雖然我們有選擇性緘默症，但是有話想說',
+    author: 'Rochelle、Ayaha',
+    category: '心理勵志',
+    status: 'reading',
+    rating: 5,
+    coverImage: './covers/book_01.jpg',
+    feeling: '兩位作者用好溫柔坦誠嘅筆觸寫出選擇性緘默症嘅內心世界，睇完更懂得點樣唔俾壓力、靜靜陪伴身邊安靜嘅人。',
+    takeaways: '「唔出聲唔代表無嘢想講，有時只係需要一個令佢感到安全嘅節奏。」',
+    insights: '對內向或一時講唔出口嘅朋友／小朋友，多給耐性同留白空間。',
+  },
+  {
+    id: 'book_02',
+    title: '持續買進',
+    author: 'Nick Maggiulli',
+    category: '投資理財',
+    status: 'reading',
+    rating: 5,
+    coverImage: './covers/book_02.jpg',
+    feeling: '用數據拆穿好多投資迷思，讀完對每月定期定額儲蓄同資產配置安心好多。',
+    takeaways: '儲蓄早期靠提升本金同儲蓄率，後期先靠投資複利；唔使等「最低位」先入市。',
+    insights: '配合《財務狀況》追蹤每月儲蓄率，維持穩定投入紀律。',
+  },
+  {
+    id: 'book_03',
+    title: '而獨角獸倒立在岐路',
+    author: '王仁劭',
+    category: '文學散文',
+    status: 'want_to_read',
+    rating: 0,
+    coverImage: './covers/book_03.jpg',
+  },
+  {
+    id: 'book_04',
+    title: '擁有過就好：告別青春的最後一封情書',
+    author: '黃山料',
+    category: '青春成長',
+    status: 'completed',
+    rating: 4,
+    coverImage: './covers/book_04.jpg',
+    feeling: '文字輕輕柔柔，啱夜晚一個人靜靜翻完，幫自己梳理過去一段段關係嘅得失。',
+    takeaways: '「有些遇見唔係為咗永遠留低，而係教識我哋點樣更溫柔地成為自己。」',
+    insights: '將對過去嘅執著放下，多把重心擺返落當下同身邊珍惜自己嘅人。',
+  },
+  {
+    id: 'book_05',
+    title: '13・67【10週年紀念全新修訂版】',
+    author: '陳浩基',
+    category: '香港推理',
+    status: 'want_to_read',
+    rating: 0,
+    coverImage: './covers/book_05.jpg',
+  },
+  {
+    id: 'book_06',
+    title: '白夜行（經典單冊回歸版）',
+    author: '東野圭吾',
+    category: '懸疑小說',
+    status: 'want_to_read',
+    rating: 0,
+    coverImage: './covers/book_06.jpg',
+  },
+  {
+    id: 'book_07',
+    title: '懷疑人生為什麼是件好事？',
+    author: '塔特雅娜・旭奈爾、克立安・陀提爾',
+    category: '存在心理',
+    status: 'want_to_read',
+    rating: 0,
+    coverImage: './covers/book_07.jpg',
+  },
+  {
+    id: 'book_08',
+    title: '廚房',
+    author: '吉本芭娜娜',
+    category: '日本文學',
+    status: 'want_to_read',
+    rating: 0,
+    coverImage: './covers/book_08.jpg',
+  },
+  {
+    id: 'book_09',
+    title: '成為一個人',
+    author: 'Carl R. Rogers',
+    category: '心理治療',
+    status: 'want_to_read',
+    rating: 0,
+    coverImage: './covers/book_09.jpg',
+  },
+  {
+    id: 'book_10',
+    title: '設計你的小習慣',
+    author: 'BJ Fogg',
+    category: '習慣設計',
+    status: 'want_to_read',
+    rating: 0,
+    coverImage: './covers/book_10.jpg',
+  },
+  {
+    id: 'book_11',
+    title: '我的一天從4點30分開始',
+    author: '金有真',
+    category: '時間與生活',
+    status: 'want_to_read',
+    rating: 0,
+    coverImage: './covers/book_11.jpg',
+  },
+  {
+    id: 'book_12',
+    title: '人生很長，你得學會與「時間」打好關係',
+    author: '三淵啟史、吉武麻子',
+    category: '時間管理',
+    status: 'want_to_read',
+    rating: 0,
+    coverImage: './covers/book_12.jpg',
+  },
+  {
+    id: 'book_13',
+    title: '《去年》【昨年映像經典版】',
+    author: 'Caro Claire Burke',
+    category: '當代小說',
+    status: 'want_to_read',
+    rating: 0,
+    coverImage: './covers/book_13.jpg',
+  },
+  {
+    id: 'book_14',
+    title: '當呼吸化為空氣',
+    author: 'Paul Kalanithi',
+    category: '生命傳記',
+    status: 'want_to_read',
+    rating: 0,
+    coverImage: './covers/book_14.jpg',
+  },
+  {
+    id: 'book_15',
+    title: '失語',
+    author: '劉綺華',
+    category: '華文文學',
+    status: 'want_to_read',
+    rating: 0,
+    coverImage: './covers/book_15.jpg',
+  },
+  {
+    id: 'book_16',
+    title: '斯多葛生活哲學 55 個練習',
+    author: 'Jonas Salzgeber',
+    category: '生活哲學',
+    status: 'want_to_read',
+    rating: 0,
+    coverImage: './covers/book_16.jpg',
+  },
+  {
+    id: 'book_17',
+    title: '家鎖：華人家庭這個巨獸',
+    author: '譚蕙芸',
+    category: '香港紀實',
+    status: 'reading',
+    rating: 5,
+    coverImage: './covers/book_17.jpg',
+    feeling: '睇到好深刻，從好多香港家庭真實故事入面照見華人親情入面「愛同控制」交纏嘅張力。',
+    takeaways: '理解原生家庭嘅背景，先有能力溫柔劃出屬於自己嘅心理界線。',
+    insights: '記錄自己對家庭關係嘅感受喺《思緒碎片》，練習既體諒又唔委屈自己。',
+  },
+  {
+    id: 'book_18',
+    title: '超級思維【暢銷經典版】',
+    author: 'Gabriel Weinberg、Lauren McCann',
+    category: '思維模型',
+    status: 'reading',
+    rating: 4,
+    coverImage: './covers/book_18.jpg',
+    feeling: '好似一本思考工具百科，遇到工作或生活抉擇時翻幾個心智模型好快有新角度。',
+    takeaways: '二階思維、逆向思考與機會成本，幫自己做重要決定前少踩好多直覺陷阱。',
+    insights: '遇大事前用「逆向思考」問自己：點樣做會令件事必然失敗？',
+  },
+  {
+    id: 'book_19',
+    title: '做自己的生命設計師',
+    author: 'Bill Burnett、Dave Evans',
+    category: '生涯設計',
+    status: 'reading',
+    rating: 5,
+    coverImage: './covers/book_19.jpg',
+    feeling: '用 Design Thinking 嘅「原型測試」去探索人生方向，減輕咗好多「一定要一擊即中」嘅焦慮。',
+    takeaways: '用能量日誌紀錄每日做完每件事後係充電定耗電，慢慢拼出真正適合自己嘅生活原型。',
+    insights: '同 Life OS《每日能量與高光》配合使用，觀察過去一季最充電嘅活動。',
+  },
+  {
+    id: 'book_20',
+    title: '普通人的財富自由之道',
+    author: 'John Lee Dumas',
+    category: '個人財富',
+    status: 'want_to_read',
+    rating: 0,
+    coverImage: './covers/book_20.jpg',
+  },
+];
+
+const CLOSE_FRIENDS = [
+  'Gloria',
+  'Janet, Anna',
+  'Ken',
+  'Nat',
+  'Sap',
+  'Sheep',
+  'So',
+  'Tina Lai',
+  'Yun',
+];
+
+const DISTANT_FRIENDS = [
+  'Adrian Lai',
+  'Bella Tsang',
+  'David Choi',
+  'David Kwan',
+  'Ding',
+  'Jasen',
+  'Jeff',
+  'MK, KaiYu',
+  'QC squad',
+  'Tiff Tsang',
+  'Tim',
+  'Tina Siu',
+  'Tyana',
+  'William, Owen',
+  '蔡琬儀',
+];
+
 /**
  * Generates realistic Hong Kong Traditional Chinese demo data anchored dynamically
- * to the user's current local date/month/year so comparisons & reminders always shine.
+ * to the user's current local date/month/year with the user's real 20 books & 24 friends.
  */
 export function createMockData() {
   const today = getLocalDateStr();
@@ -28,28 +260,94 @@ export function createMockData() {
   const curMonth = getLocalMonthStr();
   const prevMonth = shiftMonth(curMonth, -1);
   const twoMonthsAgo = shiftMonth(curMonth, -2);
+  const prev3Month = shiftMonth(curMonth, -3);
   const curYear = getLocalYear();
+  const prevYear = curYear - 1;
   const weekStart = getWeekStartMonday(today);
   const nowIso = getLocalISOString();
 
-  // Dynamic dates inside current month for highlights (clamp safely within 1..todayDay)
   const todayDay = Number(today.slice(8, 10));
-  const hlDay1 = `${curMonth}-${String(Math.max(1, todayDay - 3)).padStart(2, '0')}`;
-  const hlDay2 = `${curMonth}-${String(Math.max(1, todayDay - 8)).padStart(2, '0')}`;
+  const hlDay1 = `${curMonth}-${String(Math.max(1, todayDay - 4)).padStart(2, '0')}`;
+  const hlDay2 = `${curMonth}-${String(Math.max(1, todayDay - 9)).padStart(2, '0')}`;
   const hlDay3 = `${curMonth}-02`;
 
-  // Dynamic date for >3 months ago social reminder
   const fourMonthsAgoDate = `${shiftMonth(curMonth, -4)}-18`;
   const fiveMonthsAgoDate = `${shiftMonth(curMonth, -5)}-09`;
 
   const [curY, curM] = curMonth.split('-').map(Number);
   const [prevY, prevM] = prevMonth.split('-').map(Number);
   const [prev2Y, prev2M] = twoMonthsAgo.split('-').map(Number);
-  const prev3Month = shiftMonth(curMonth, -3);
   const [prev3Y, prev3M] = prev3Month.split('-').map(Number);
+
+  const books = REAL_BOOKS_DATA.map((b, idx) => ({
+    id: b.id,
+    title: b.title,
+    author: b.author,
+    category: b.category,
+    status: b.status,
+    rating: b.rating,
+    coverImage: b.coverImage,
+    startedAt: b.status !== 'want_to_read' ? `${prevMonth}-${String((idx % 20) + 1).padStart(2, '0')}` : null,
+    finishedAt: b.status === 'completed' ? `${prevMonth}-18` : null,
+    review: {
+      feeling: b.feeling || '',
+      takeaways: b.takeaways || '',
+      insights: b.insights || '',
+      updatedAt: b.feeling ? nowIso : null,
+    },
+    createdAt: `${prevMonth}-01T12:00:00+08:00`,
+  }));
+
+  const friends = [
+    ...CLOSE_FRIENDS.map((name, i) => ({
+      id: `fr_c_${i + 1}`,
+      name,
+      group: '較親近',
+      isKeyContact: true,
+      birthday: '',
+      likes:
+        name === 'Gloria'
+          ? '手沖咖啡、日系雜貨、行山'
+          : name === 'Ken'
+          ? '羽毛球、茶餐廳、電影'
+          : name === 'Sap'
+          ? '抹茶甜品、展覽、攝影'
+          : '',
+      recentStatus: '',
+      createdAt: `${curYear}-01-10T10:00:00+08:00`,
+    })),
+    ...DISTANT_FRIENDS.map((name, i) => ({
+      id: `fr_d_${i + 1}`,
+      name,
+      group: '較疏',
+      isKeyContact: false,
+      birthday: '',
+      likes: '',
+      recentStatus: '',
+      createdAt: `${curYear}-01-15T10:00:00+08:00`,
+    })),
+  ];
+
+  const meetups = [
+    // Current year meetups
+    { id: 'mp_1', friendId: 'fr_c_1', year: curY, month: curM, date: hlDay1, location: '大坑咖啡店', note: '周末飲咖啡傾近況' },
+    { id: 'mp_2', friendId: 'fr_c_1', year: prev2Y, month: prev2M, date: `${twoMonthsAgo}-14`, location: '上環', note: '食晏' },
+    { id: 'mp_3', friendId: 'fr_c_2', year: curY, month: curM, date: hlDay3, location: '中環', note: '一齊食串燒聚舊' },
+    { id: 'mp_4', friendId: 'fr_c_3', year: Number(fourMonthsAgoDate.slice(0, 4)), month: Number(fourMonthsAgoDate.slice(5, 7)), date: fourMonthsAgoDate, location: '旺角羽毛球場', note: '打波食糖水' },
+    { id: 'mp_5', friendId: 'fr_c_5', year: prev3Y, month: prev3M, date: `${prev3Month}-19`, location: '西九文化區', note: '行草地吹風' },
+    { id: 'mp_6', friendId: 'fr_c_6', year: Number(fiveMonthsAgoDate.slice(0, 4)), month: Number(fiveMonthsAgoDate.slice(5, 7)), date: fiveMonthsAgoDate, location: '尖沙咀', note: '飯聚傾計' },
+    { id: 'mp_7', friendId: 'fr_d_1', year: prevY, month: prevM, date: `${prevMonth}-21`, location: '銅鑼灣', note: 'Happy Friday' },
+    // Previous year meetups so "by year" switching shows multi-year history
+    { id: 'mp_py_1', friendId: 'fr_c_1', year: prevYear, month: 6, date: `${prevYear}-06-14`, location: '堅尼地城海旁', note: '散步吹風' },
+    { id: 'mp_py_2', friendId: 'fr_c_1', year: prevYear, month: 11, date: `${prevYear}-11-22`, location: '銅鑼灣', note: '年尾聚餐' },
+    { id: 'mp_py_3', friendId: 'fr_c_2', year: prevYear, month: 9, date: `${prevYear}-09-08`, location: '尖沙咀', note: '慶祝生日' },
+    { id: 'mp_py_4', friendId: 'fr_c_3', year: prevYear, month: 8, date: `${prevYear}-08-19`, location: '旺角', note: '羽毛球局' },
+    { id: 'mp_py_5', friendId: 'fr_d_9', year: prevYear, month: 12, date: `${prevYear}-12-18`, location: '觀塘', note: 'QC squad Christmas gathering' },
+  ];
 
   return {
     schemaVersion: SCHEMA_VERSION,
+    demoDataVersion: DEMO_DATA_VERSION,
     lastUpdated: nowIso,
     isDemoData: true,
     lastManualBackupAt: null,
@@ -57,11 +355,14 @@ export function createMockData() {
       theme: 'light',
       density: 'comfortable',
       paperTexture: 'dots',
-      wuxingNote: '喜木火・多行公園同曬午後太陽',
+      birthDate: '1998-09-23',
+      wuxingNote: '98/9/23 癸水・金水旺，喜木火暖局',
       partnerName: '阿晴',
       currency: 'HKD',
       customQuotes: [...DEFAULT_QUOTES],
+      favoriteQuotes: [DEFAULT_QUOTES[0], DEFAULT_QUOTES[1]],
       activeQuoteIndex: 0,
+      customHighlightEmojis: [],
     },
     dailyPulse: {
       logsByDate: {
@@ -89,7 +390,7 @@ export function createMockData() {
         },
         {
           id: 'todo_2',
-          text: '下班後去公共圖書館還書＋借《納瓦爾寶典》',
+          text: '睡前閱讀《做自己的生命設計師》30 分鐘',
           date: today,
           completed: false,
           completedAt: null,
@@ -99,7 +400,7 @@ export function createMockData() {
         },
         {
           id: 'todo_3',
-          text: '回覆 Jason 約下星期六西九草地野餐時間',
+          text: '回覆 Gloria 約周末去大坑飲咖啡時間',
           date: today,
           completed: true,
           completedAt: nowIso,
@@ -110,7 +411,7 @@ export function createMockData() {
         {
           id: 'todo_4',
           text: '預約牙醫半年例行洗牙',
-          date: twoDaysAgo, // Soft overdue demo item for Forgiving UX
+          date: twoDaysAgo,
           completed: false,
           completedAt: null,
           archived: false,
@@ -128,7 +429,7 @@ export function createMockData() {
         {
           id: 'acc_2',
           date: yesterday,
-          text: '清晒積壓兩星期嘅工作電郵，收工前整理好桌面',
+          text: '清晒積壓兩星期工作電郵，收工前整理好桌面',
           createdAt: `${yesterday}T18:40:00+08:00`,
         },
         {
@@ -175,15 +476,15 @@ export function createMockData() {
           id: 'yg_2',
           year: curYear,
           category: '閱讀',
-          title: '精讀 12 本好書並寫低至少 8 篇深度閱書後感',
+          title: '精讀書櫃內 20 本好書並寫低深度閱書後感',
           status: 'in_progress',
-          progress: 83,
+          progress: 45,
         },
         {
           id: 'yg_3',
           year: curYear,
           category: '財務',
-          title: '全年維持 35% 以上儲蓄率，建立 6 個月緊急備用金',
+          title: '全年維持 35% 以上儲蓄率，持續買進建立被動資產',
           status: 'in_progress',
           progress: 92,
         },
@@ -191,7 +492,7 @@ export function createMockData() {
           id: 'yg_4',
           year: curYear,
           category: '關係',
-          title: '每季至少同重要摯友見面一次，唔再只喺 WhatsApp 講「下次約」',
+          title: '定期聯絡「較親近」群組朋友，唔再只講「下次約」',
           status: 'in_progress',
           progress: 75,
         },
@@ -242,20 +543,18 @@ export function createMockData() {
         },
       ],
       habitLogs: [
-        // Current month logs
-        { id: 'hl_c1', habitId: 'hab_read', date: today, status: 'done', durationMinutes: 30, bookId: 'book_1', note: '讀完第 12 章環境設計' },
-        { id: 'hl_c2', habitId: 'hab_read', date: yesterday, status: 'done', durationMinutes: 40, bookId: 'book_1', note: '做咗筆記' },
-        { id: 'hl_c3', habitId: 'hab_read', date: threeDaysAgo, status: 'done', durationMinutes: 25, bookId: 'book_2', note: '' },
-        { id: 'hl_c4', habitId: 'hab_read', date: fiveDaysAgo, status: 'done', durationMinutes: 35, bookId: 'book_1', note: '' },
+        { id: 'hl_c1', habitId: 'hab_read', date: today, status: 'done', durationMinutes: 30, bookId: 'book_19', note: '做能量日誌練習' },
+        { id: 'hl_c2', habitId: 'hab_read', date: yesterday, status: 'done', durationMinutes: 40, bookId: 'book_02', note: '睇完資產配置章節' },
+        { id: 'hl_c3', habitId: 'hab_read', date: threeDaysAgo, status: 'done', durationMinutes: 25, bookId: 'book_01', note: '' },
+        { id: 'hl_c4', habitId: 'hab_read', date: fiveDaysAgo, status: 'done', durationMinutes: 35, bookId: 'book_17', note: '' },
         { id: 'hl_c5', habitId: 'hab_dumbbell', date: yesterday, status: 'done', durationMinutes: 0, bookId: null, note: '上肢＋深蹲 3 組' },
         { id: 'hl_c6', habitId: 'hab_dumbbell', date: twoDaysAgo, status: 'rest', durationMinutes: 0, bookId: null, note: '肩膀微痠，安排休息日' },
         { id: 'hl_c7', habitId: 'hab_dumbbell', date: fiveDaysAgo, status: 'done', durationMinutes: 0, bookId: null, note: '' },
         { id: 'hl_c8', habitId: 'hab_meditate', date: today, status: 'done', durationMinutes: 12, bookId: null, note: '' },
         { id: 'hl_c9', habitId: 'hab_meditate', date: yesterday, status: 'done', durationMinutes: 10, bookId: null, note: '' },
-        // Previous month logs for comparison
-        { id: 'hl_p1', habitId: 'hab_read', date: `${prevMonth}-04`, status: 'done', durationMinutes: 30, bookId: 'book_2', note: '' },
-        { id: 'hl_p2', habitId: 'hab_read', date: `${prevMonth}-11`, status: 'done', durationMinutes: 45, bookId: 'book_2', note: '' },
-        { id: 'hl_p3', habitId: 'hab_read', date: `${prevMonth}-18`, status: 'done', durationMinutes: 25, bookId: 'book_1', note: '' },
+        { id: 'hl_p1', habitId: 'hab_read', date: `${prevMonth}-04`, status: 'done', durationMinutes: 30, bookId: 'book_04', note: '' },
+        { id: 'hl_p2', habitId: 'hab_read', date: `${prevMonth}-11`, status: 'done', durationMinutes: 45, bookId: 'book_04', note: '' },
+        { id: 'hl_p3', habitId: 'hab_read', date: `${prevMonth}-18`, status: 'done', durationMinutes: 25, bookId: 'book_18', note: '' },
         { id: 'hl_p4', habitId: 'hab_dumbbell', date: `${prevMonth}-05`, status: 'done', durationMinutes: 0, bookId: null, note: '' },
         { id: 'hl_p5', habitId: 'hab_dumbbell', date: `${prevMonth}-12`, status: 'done', durationMinutes: 0, bookId: null, note: '' },
         { id: 'hl_p6', habitId: 'hab_dumbbell', date: `${prevMonth}-19`, status: 'done', durationMinutes: 0, bookId: null, note: '' },
@@ -263,76 +562,7 @@ export function createMockData() {
       ],
     },
     library: {
-      books: [
-        {
-          id: 'book_1',
-          title: '原子習慣',
-          author: 'James Clear',
-          category: '個人成長',
-          status: 'reading',
-          rating: 5,
-          startedAt: `${prevMonth}-20`,
-          finishedAt: null,
-          review: {
-            feeling: '節奏極輕快唔說教，每次翻開幾頁都好有行動力，唔會令自己覺得「又係大道理」。',
-            takeaways: '1. 習慣唔係靠自律死撐，而係設計一個好難失敗嘅物理環境。\n2. 兩分鐘法則：將「每日運動」縮小到「換好波鞋企喺瑜珈墊上」。',
-            insights: '已經將本書放喺床頭櫃取代手機充電位，配合今個星期嘅「睡前一小時唔碌手機」主題挑戰。',
-            updatedAt: nowIso,
-          },
-          createdAt: `${prevMonth}-18T12:00:00+08:00`,
-        },
-        {
-          id: 'book_2',
-          title: '被討厭的勇氣',
-          author: '岸見一郎、古賀史健',
-          category: '心理哲學',
-          status: 'completed',
-          rating: 5,
-          startedAt: `${twoMonthsAgo}-03`,
-          finishedAt: `${prevMonth}-15`,
-          review: {
-            feeling: '對話體好似深夜喺咖啡室聽哲學家傾偈，讀到「課題分離」嗰段有種豁然開朗嘅感覺。',
-            takeaways: '「他人點睇你，係他人嘅課題；自己點選擇活法，先係自己嘅課題。」好多香港人內耗都係源自拎咗人哋嘅功課返屋企做。',
-            insights: '試吓喺工作同社交上溫柔劃界線：做好本份，同時唔再過度猜測對方回覆慢係咪嬲咗自己。',
-            updatedAt: `${prevMonth}-16T21:00:00+08:00`,
-          },
-          createdAt: `${twoMonthsAgo}-01T10:00:00+08:00`,
-        },
-        {
-          id: 'book_3',
-          title: '香港散步學',
-          author: '黃宇軒',
-          category: '城市觀察',
-          status: 'completed',
-          rating: 4,
-          startedAt: `${prev3Month}-05`,
-          finishedAt: `${prev3Month}-26`,
-          review: {
-            feeling: '好適合作為週末隨身讀物，令我用全新眼光睇平時搭電車經過嘅灣仔同油麻地街角。',
-            takeaways: '城市嘅趣味唔止喺商場，而係喺唐樓轉角、舊式招牌同斜坡樓梯之間。',
-            insights: '計劃同阿晴揀一條週末散步路線，行完去附近飲杯凍奶茶。',
-            updatedAt: `${prev3Month}-27T17:00:00+08:00`,
-          },
-          createdAt: `${prev3Month}-02T09:00:00+08:00`,
-        },
-        {
-          id: 'book_4',
-          title: '納瓦爾寶典',
-          author: 'Eric Jorgenson',
-          category: '思維與財富',
-          status: 'want_to_read',
-          rating: 0,
-          startedAt: null,
-          finishedAt: null,
-          review: {
-            feeling: '',
-            takeaways: '',
-            insights: '',
-            updatedAt: null,
-          },
-          createdAt: nowIso,
-        },
-      ],
+      books,
       growthItems: [
         {
           id: 'gr_1',
@@ -374,7 +604,6 @@ export function createMockData() {
       },
       budgets: DEFAULT_BUDGET_CATEGORIES.map((b) => ({ ...b })),
       transactions: [
-        // Current month transactions
         { id: 'tx_c1', date: `${curMonth}-01`, type: 'income', amount: 34000, categoryId: 'salary', note: '正職月薪', createdAt: nowIso },
         { id: 'tx_c2', date: `${curMonth}-01`, type: 'expense', amount: 9800, categoryId: 'fixed', note: '租屋分攤＋水電煤寬頻', createdAt: nowIso },
         { id: 'tx_c3', date: `${curMonth}-03`, type: 'expense', amount: 420, categoryId: 'fixed', note: '電話月費＋雲端備份', createdAt: nowIso },
@@ -386,16 +615,12 @@ export function createMockData() {
         { id: 'tx_c9', date: `${curMonth}-12`, type: 'expense', amount: 1820, categoryId: 'food', note: '大東山慶功打邊爐＋咖啡豆兩包', createdAt: nowIso },
         { id: 'tx_c10', date: today, type: 'expense', amount: 78, categoryId: 'food', note: '茶餐廳沙嗲牛麵＋熱檸茶', createdAt: nowIso },
         { id: 'tx_c11', date: yesterday, type: 'expense', amount: 320, categoryId: 'food', note: '放工街市買三文魚同蔬菜', createdAt: nowIso },
-
-        // Previous month transactions
         { id: 'tx_p1', date: `${prevMonth}-01`, type: 'income', amount: 34000, categoryId: 'salary', note: '正職月薪', createdAt: nowIso },
         { id: 'tx_p2', date: `${prevMonth}-02`, type: 'expense', amount: 10200, categoryId: 'fixed', note: '住屋＋水電網費', createdAt: nowIso },
         { id: 'tx_p3', date: `${prevMonth}-08`, type: 'expense', amount: 3850, categoryId: 'food', note: '全月餐飲與外賣', createdAt: nowIso },
         { id: 'tx_p4', date: `${prevMonth}-14`, type: 'expense', amount: 1050, categoryId: 'transport', note: '八達通交通費', createdAt: nowIso },
         { id: 'tx_p5', date: `${prevMonth}-19`, type: 'expense', amount: 1320, categoryId: 'shopping', note: '換季日用品', createdAt: nowIso },
-        { id: 'tx_p6', date: `${prevMonth}-24`, type: 'expense', amount: 980, categoryId: 'entertainment', note: '電影＋書展買書', createdAt: nowIso },
-
-        // Two months ago transactions (for Recharts 3-month trend)
+        { id: 'tx_p6', date: `${prevMonth}-24`, type: 'expense', amount: 980, categoryId: 'entertainment', note: '電影＋買書', createdAt: nowIso },
         { id: 'tx_p2_1', date: `${twoMonthsAgo}-01`, type: 'income', amount: 34000, categoryId: 'salary', note: '正職月薪', createdAt: nowIso },
         { id: 'tx_p2_2', date: `${twoMonthsAgo}-10`, type: 'income', amount: 1500, categoryId: 'dividend', note: '季度派息', createdAt: nowIso },
         { id: 'tx_p2_3', date: `${twoMonthsAgo}-03`, type: 'expense', amount: 10200, categoryId: 'fixed', note: '住屋＋固定支出', createdAt: nowIso },
@@ -422,7 +647,7 @@ export function createMockData() {
         },
         {
           id: 'note_3',
-          content: '閱讀心得：如果某件事一直拖住唔做，往往唔係懶，而係第一步太大。拆細到「開個空白文件寫三行」，阻力即刻跌九成。#閱讀筆記 #原子習慣',
+          content: '閱讀心得：睇緊《設計你的小習慣》，如果某件事一直拖住唔做，往往唔係懶，而係第一步太大。縮細到「開書睇兩行」，阻力即刻跌九成。#閱讀筆記',
           pinned: false,
           createdAt: `${fiveDaysAgo}T23:05:00+08:00`,
           updatedAt: `${fiveDaysAgo}T23:05:00+08:00`,
@@ -444,7 +669,7 @@ export function createMockData() {
           emoji: '🌅',
           category: 'adventure',
           isNewStuff: true,
-          persons: ['阿晴', 'Jason'],
+          persons: ['阿晴', 'Gloria'],
           description: '清晨五點半摸黑上大東山睇日出同秋冬最後一轉芒草',
           emotion: '震撼、好治癒',
           whatsSpecial: '第一次背住保溫壺行夜山，喺山頂吹住微風飲熱薑茶，成個大嶼山喺腳下醒過嚟。',
@@ -468,8 +693,8 @@ export function createMockData() {
           emoji: '🥂',
           category: 'gathering',
           isNewStuff: false,
-          persons: ['阿晴', 'Carmen', 'Kobe'],
-          description: '喺中環小店慶祝 Carmen 升職食咗頓好好味嘅串燒',
+          persons: ['Janet, Anna', 'Sap'],
+          description: '喺中環小店一齊食咗頓好好味嘅串燒兼慶祝近況順利',
           emotion: '開心、好放鬆',
           whatsSpecial: '大家傾到差唔多最後班港鐵先捨得散水，好耐無試過笑到肚痛。',
           createdAt: nowIso,
@@ -535,124 +760,9 @@ export function createMockData() {
       ],
     },
     social: {
-      groups: ['摯友', '大學同學', '同事', '興趣圈', '家人'],
-      friends: [
-        {
-          id: 'fr_1',
-          name: 'Jason',
-          group: '大學同學',
-          isKeyContact: true,
-          birthday: '04-18',
-          likes: '行山、淺焙單品手沖咖啡、日本威士忌、相機',
-          recentStatus: '剛轉去新公司做 Product Lead，好享受新團隊氣氛',
-          createdAt: `${curYear}-01-10T10:00:00+08:00`,
-        },
-        {
-          id: 'fr_2',
-          name: 'Carmen',
-          group: '摯友',
-          isKeyContact: true,
-          birthday: '09-05',
-          likes: '抹茶甜品、陶藝、貓咪、看日本電影',
-          recentStatus: '剛升職，正準備年底去札幌滑雪',
-          createdAt: `${curYear}-01-12T10:00:00+08:00`,
-        },
-        {
-          id: 'fr_3',
-          name: 'Kelvin',
-          group: '大學同學',
-          isKeyContact: true,
-          birthday: '11-22',
-          likes: '羽毛球、茶餐廳菠蘿油、桌遊',
-          recentStatus: '搬咗去將軍澳新屋，話遲啲請大家去打邊爐',
-          createdAt: `${curYear}-02-04T10:00:00+08:00`,
-        },
-        {
-          id: 'fr_4',
-          name: 'Mandy',
-          group: '同事',
-          isKeyContact: false,
-          birthday: '07-14',
-          likes: '皮拉提斯、泰國菜、植物盆栽',
-          recentStatus: '最近迷上喺天台種迷迭香同薄荷',
-          createdAt: `${curYear}-03-01T10:00:00+08:00`,
-        },
-        {
-          id: 'fr_5',
-          name: '軒仔',
-          group: '興趣圈',
-          isKeyContact: true,
-          birthday: '01-29',
-          likes: '長跑、馬拉松配速、健康料理',
-          recentStatus: '備戰明年渣打半馬，每逢星期日朝早跑海濱',
-          createdAt: `${curYear}-03-18T10:00:00+08:00`,
-        },
-      ],
-      meetups: [
-        {
-          id: 'mp_1',
-          friendId: 'fr_1',
-          year: curY,
-          month: curM,
-          date: hlDay1,
-          location: '大東山 → 梅窩',
-          note: '一齊上山睇日出，落山去梅窩飲凍檸茶食西多士',
-        },
-        {
-          id: 'mp_2',
-          friendId: 'fr_1',
-          year: prev2Y,
-          month: prev2M,
-          date: `${twoMonthsAgo}-14`,
-          location: '上環咖啡店',
-          note: '試咗新開嘅手沖店兼傾近況',
-        },
-        {
-          id: 'mp_3',
-          friendId: 'fr_2',
-          year: curY,
-          month: curM,
-          date: hlDay3,
-          location: '中環蘇豪串燒店',
-          note: '慶祝升職飯局',
-        },
-        {
-          id: 'mp_4',
-          friendId: 'fr_2',
-          year: prev3Y,
-          month: prev3M,
-          date: `${prev3Month}-19`,
-          location: '尖沙咀海旁',
-          note: '行完藝術館一齊食烏冬',
-        },
-        {
-          id: 'mp_5',
-          friendId: 'fr_3',
-          year: Number(fourMonthsAgoDate.slice(0, 4)),
-          month: Number(fourMonthsAgoDate.slice(5, 7)),
-          date: fourMonthsAgoDate,
-          location: '旺角羽毛球場',
-          note: '打完兩小時波再食糖水（超過 3 個月未見提醒示範）',
-        },
-        {
-          id: 'mp_6',
-          friendId: 'fr_4',
-          year: prevY,
-          month: prevM,
-          date: `${prevMonth}-21`,
-          location: '銅鑼灣泰國菜',
-          note: '團隊 Happy Friday 聚餐',
-        },
-        {
-          id: 'mp_7',
-          friendId: 'fr_5',
-          year: Number(fiveMonthsAgoDate.slice(0, 4)),
-          month: Number(fiveMonthsAgoDate.slice(5, 7)),
-          date: fiveMonthsAgoDate,
-          location: '添馬公園海濱跑道',
-          note: '一齊跑 8K 交流跑鞋心得（超過 3 個月未見提醒示範）',
-        },
-      ],
+      groups: ['較親近', '較疏'],
+      friends,
+      meetups,
     },
     vault: {
       items: [
@@ -678,7 +788,7 @@ export function createMockData() {
           reason: '湯頭好清甜，雞天婦羅外脆內嫩，下次想試埋冷烏冬。',
           district: '深水埗',
           cuisine: '日式烏冬',
-          linkedTarget: { type: 'friend', friendId: 'fr_2' },
+          linkedTarget: { type: 'friend', friendId: 'fr_c_1' },
           createdAt: `${prevMonth}-12T13:00:00+08:00`,
           updatedAt: `${prevMonth}-12T13:00:00+08:00`,
         },
@@ -701,8 +811,8 @@ export function createMockData() {
           title: '京都窯燒手工陶瓷濾杯套裝',
           status: 'idea',
           url: 'https://www.pinkoi.com/',
-          reason: 'Jason 最鍾意手沖淺焙豆，呢隻灰綠釉色好符合佢品味。',
-          linkedTarget: { type: 'friend', friendId: 'fr_1' },
+          reason: 'Gloria 好鍾意手沖咖啡，呢隻灰綠釉色好符合佢品味。',
+          linkedTarget: { type: 'friend', friendId: 'fr_c_1' },
           createdAt: threeDaysAgo,
           updatedAt: threeDaysAgo,
         },
@@ -712,8 +822,8 @@ export function createMockData() {
           title: '京都宇治抹茶拿鐵粉禮盒＋木茶匙',
           status: 'bought',
           url: '',
-          reason: 'Carmen 就快去旅行兼升職，買定送俾佢做小小心意。',
-          linkedTarget: { type: 'friend', friendId: 'fr_2' },
+          reason: 'Sap 最鍾意抹茶甜品，買定送俾佢做小小心意。',
+          linkedTarget: { type: 'friend', friendId: 'fr_c_5' },
           createdAt: fiveDaysAgo,
           updatedAt: yesterday,
         },

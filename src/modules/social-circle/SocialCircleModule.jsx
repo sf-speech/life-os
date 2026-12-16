@@ -73,6 +73,43 @@ export function SocialCircleModule() {
     return map;
   }, [data.social.meetups, selectedYear]);
 
+  const yearMeetupStats = useMemo(() => {
+    const inYear = data.social.meetups.filter((m) => m.year === selectedYear);
+    const uniqueFriends = new Set(inYear.map((m) => m.friendId)).size;
+    return { total: inYear.length, uniqueFriends };
+  }, [data.social.meetups, selectedYear]);
+
+  const quickYears = useMemo(() => {
+    const set = new Set([2024, 2025, 2026, 2027, selectedYear]);
+    return Array.from(set).sort((a, b) => a - b);
+  }, [selectedYear]);
+
+  const friendCountByGroup = useMemo(() => {
+    const map = {};
+    for (const f of data.social.friends) {
+      map[f.group] = (map[f.group] || 0) + 1;
+    }
+    return map;
+  }, [data.social.friends]);
+
+  const matrixSections = useMemo(() => {
+    if (groupFilter !== 'all') {
+      return [{ group: groupFilter, friends: filteredFriends }];
+    }
+    const orderedGroups = [
+      ...data.social.groups,
+      ...Array.from(
+        new Set(filteredFriends.map((f) => f.group).filter((g) => !data.social.groups.includes(g)))
+      ),
+    ];
+    return orderedGroups
+      .map((grp) => ({
+        group: grp,
+        friends: filteredFriends.filter((f) => f.group === grp),
+      }))
+      .filter((sec) => sec.friends.length > 0);
+  }, [groupFilter, filteredFriends, data.social.groups]);
+
   const selectedFriend =
     data.social.friends.find((f) => f.id === selectedFriendId) || null;
   const selectedFriendIdeas = useMemo(() => {
@@ -88,6 +125,23 @@ export function SocialCircleModule() {
   const selectedMeetupList = selectedMeetupKey
     ? meetupsByFriendMonth[selectedMeetupKey] || []
     : [];
+
+  const handleQuickSwitchGroup = (friend, nextGroup) => {
+    if (!friend || friend.group === nextGroup) return;
+    updateData((prev) => ({
+      ...prev,
+      social: {
+        ...prev.social,
+        groups: prev.social.groups.includes(nextGroup)
+          ? prev.social.groups
+          : [...prev.social.groups, nextGroup],
+        friends: prev.social.friends.map((f) =>
+          f.id === friend.id ? { ...f, group: nextGroup } : f
+        ),
+      },
+    }));
+    showToast({ message: `已將 ${friend.name} 歸類至「${nextGroup}」`, tone: 'success' });
+  };
 
   // === Friend CRUD ===
   const handleSaveFriend = (payload) => {
@@ -273,7 +327,7 @@ export function SocialCircleModule() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1 rounded-xl border border-line bg-card px-2 py-1">
+          <div className="flex flex-wrap items-center gap-1 rounded-xl border border-line bg-card px-1.5 py-1">
             <button
               type="button"
               onClick={() => {
@@ -281,13 +335,28 @@ export function SocialCircleModule() {
                 setSelectedMeetupKey(null);
               }}
               aria-label="上一年"
-              className="rounded-lg p-1.5 text-muted hover:bg-subtle hover:text-ink"
+              className="rounded-lg p-1 text-muted hover:bg-subtle hover:text-ink"
             >
-              <ChevronLeft size={16} strokeWidth={1.75} />
+              <ChevronLeft size={15} strokeWidth={1.75} />
             </button>
-            <span className="tabular-nums min-w-[72px] text-center text-sm font-semibold text-ink">
-              {selectedYear} 年
-            </span>
+            {quickYears.map((yr) => (
+              <button
+                key={yr}
+                type="button"
+                onClick={() => {
+                  setSelectedYear(yr);
+                  setSelectedMeetupKey(null);
+                }}
+                className={[
+                  'tabular-nums rounded-lg px-2 py-1 text-xs font-medium transition-colors',
+                  selectedYear === yr
+                    ? 'bg-matcha text-paper shadow-card'
+                    : 'text-muted hover:bg-subtle hover:text-ink',
+                ].join(' ')}
+              >
+                {yr}年
+              </button>
+            ))}
             <button
               type="button"
               onClick={() => {
@@ -295,11 +364,16 @@ export function SocialCircleModule() {
                 setSelectedMeetupKey(null);
               }}
               aria-label="下一年"
-              className="rounded-lg p-1.5 text-muted hover:bg-subtle hover:text-ink"
+              className="rounded-lg p-1 text-muted hover:bg-subtle hover:text-ink"
             >
-              <ChevronRight size={16} strokeWidth={1.75} />
+              <ChevronRight size={15} strokeWidth={1.75} />
             </button>
           </div>
+
+          <span className="tabular-nums rounded-xl border border-line bg-paper px-3 py-1.5 text-xs text-muted">
+            {selectedYear} 年共見面 <strong className="text-ink">{yearMeetupStats.total}</strong> 次 ·{' '}
+            <strong className="text-matcha">{yearMeetupStats.uniqueFriends}</strong> 位朋友
+          </span>
 
           <button
             type="button"
@@ -351,7 +425,7 @@ export function SocialCircleModule() {
           type="button"
           onClick={() => setGroupFilter('all')}
           className={[
-            'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+            'tabular-nums rounded-full border px-3 py-1 text-xs font-medium transition-colors',
             groupFilter === 'all'
               ? 'border-matcha bg-matcha/15 text-matcha'
               : 'border-line bg-card text-muted hover:text-ink',
@@ -365,25 +439,25 @@ export function SocialCircleModule() {
             type="button"
             onClick={() => setGroupFilter(grp)}
             className={[
-              'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+              'tabular-nums rounded-full border px-3 py-1 text-xs font-medium transition-colors',
               groupFilter === grp
                 ? 'border-matcha bg-matcha/15 text-matcha'
                 : 'border-line bg-card text-muted hover:text-ink',
             ].join(' ')}
           >
-            {grp}
+            {grp} ({friendCountByGroup[grp] || 0})
           </button>
         ))}
       </div>
 
-      {/* Friends x 1-12 Months Cross-tab Matrix */}
+      {/* Friends x 1-12 Months Cross-tab Matrix (split into 較親近 / 較疏) */}
       {filteredFriends.length > 0 ? (
         <BentoCard noPad className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-line bg-paper/70 text-muted">
-                  <th className="sticky left-0 z-10 min-w-[125px] border-r border-line/60 bg-paper px-3 py-3 font-semibold text-ink sm:px-4">
+                  <th className="sticky left-0 z-10 min-w-[140px] border-r border-line/60 bg-paper px-3 py-3 font-semibold text-ink sm:px-4">
                     朋友姓名
                   </th>
                   {months.map((m) => (
@@ -396,61 +470,86 @@ export function SocialCircleModule() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line/60">
-                {filteredFriends.map((friend) => (
-                  <tr key={friend.id} className="hover:bg-subtle/35">
-                    <td className="sticky left-0 z-10 min-w-[125px] border-r border-line/60 bg-card px-3 py-3 sm:px-4">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedFriendId(friend.id)}
-                        className="flex items-center gap-2 text-left hover:text-matcha"
+              {matrixSections.map((section) => (
+                <tbody key={section.group} className="divide-y divide-line/60">
+                  <tr className="border-y border-line/70 bg-subtle/60">
+                    <td
+                      colSpan={13}
+                      className="px-3 py-2 text-[11px] font-semibold tracking-wide text-muted sm:px-4"
+                    >
+                      <span
+                        className={[
+                          'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px]',
+                          section.group === '較親近'
+                            ? 'bg-matcha/15 text-matcha'
+                            : 'bg-card text-muted border border-line',
+                        ].join(' ')}
                       >
-                        <span className="font-semibold text-ink">{friend.name}</span>
-                        <span className="rounded bg-subtle px-1.5 py-0.5 text-[10px] text-muted">
-                          {friend.group}
-                        </span>
-                      </button>
+                        {section.group}
+                        <span className="tabular-nums opacity-80">({section.friends.length})</span>
+                      </span>
                     </td>
-
-                    {months.map((m) => {
-                      const key = `${friend.id}_${m}`;
-                      const list = meetupsByFriendMonth[key] || [];
-                      const lit = list.length > 0;
-                      const isSelectedCell = selectedMeetupKey === key;
-
-                      return (
-                        <td key={m} className="px-1.5 py-2.5 text-center">
-                          <button
-                            type="button"
-                            onClick={() => handleCellClick(friend, m)}
-                            title={
-                              lit
-                                ? `${friend.name} · ${m}月見面（點擊查看／編輯詳情）`
-                                : `點擊點亮 ${friend.name} ${m}月見面燈`
-                            }
-                            className={[
-                              'mx-auto flex h-7 w-7 items-center justify-center rounded-full transition-all',
-                              lit
-                                ? 'bg-matcha text-paper shadow-card hover:scale-105'
-                                : 'bg-subtle/60 text-muted/40 hover:bg-matcha/20 hover:text-matcha',
-                              isSelectedCell ? 'ring-2 ring-terracotta ring-offset-1 ring-offset-card' : '',
-                              popCellKey === key ? 'animate-check-pop' : '',
-                            ].join(' ')}
-                          >
-                            {lit ? (
-                              <span className="tabular-nums text-[11px] font-semibold">
-                                {list.length > 1 ? list.length : '✓'}
-                              </span>
-                            ) : (
-                              '·'
-                            )}
-                          </button>
-                        </td>
-                      );
-                    })}
                   </tr>
-                ))}
-              </tbody>
+                  {section.friends.map((friend) => (
+                    <tr key={friend.id} className="hover:bg-subtle/35">
+                      <td className="sticky left-0 z-10 min-w-[140px] border-r border-line/60 bg-card px-3 py-2.5 sm:px-4">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedFriendId(friend.id)}
+                          className="flex items-center gap-2 text-left hover:text-matcha"
+                        >
+                          <span className="font-semibold text-ink">{friend.name}</span>
+                          {friend.isKeyContact && (
+                            <span
+                              title="重點聯絡"
+                              className="text-[10px] text-terracotta"
+                            >
+                              ★
+                            </span>
+                          )}
+                        </button>
+                      </td>
+
+                      {months.map((m) => {
+                        const key = `${friend.id}_${m}`;
+                        const list = meetupsByFriendMonth[key] || [];
+                        const lit = list.length > 0;
+                        const isSelectedCell = selectedMeetupKey === key;
+
+                        return (
+                          <td key={m} className="px-1.5 py-2 text-center">
+                            <button
+                              type="button"
+                              onClick={() => handleCellClick(friend, m)}
+                              title={
+                                lit
+                                  ? `${friend.name} · ${selectedYear}年${m}月見面（點擊查看／編輯詳情）`
+                                  : `點擊點亮 ${friend.name} ${selectedYear}年${m}月見面燈`
+                              }
+                              className={[
+                                'mx-auto flex h-7 w-7 items-center justify-center rounded-full transition-all',
+                                lit
+                                  ? 'bg-matcha text-paper shadow-card hover:scale-105'
+                                  : 'bg-subtle/60 text-muted/40 hover:bg-matcha/20 hover:text-matcha',
+                                isSelectedCell ? 'ring-2 ring-terracotta ring-offset-1 ring-offset-card' : '',
+                                popCellKey === key ? 'animate-check-pop' : '',
+                              ].join(' ')}
+                            >
+                              {lit ? (
+                                <span className="tabular-nums text-[11px] font-semibold">
+                                  {list.length > 1 ? list.length : '✓'}
+                                </span>
+                              ) : (
+                                '·'
+                              )}
+                            </button>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
             </table>
           </div>
         </BentoCard>
@@ -551,8 +650,26 @@ export function SocialCircleModule() {
                   <h3 className="text-xl font-semibold text-ink">{selectedFriend.name}</h3>
                   <Badge tone="matcha">{selectedFriend.group}</Badge>
                 </div>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] text-muted">歸類：</span>
+                  {['較親近', '較疏'].map((grp) => (
+                    <button
+                      key={grp}
+                      type="button"
+                      onClick={() => handleQuickSwitchGroup(selectedFriend, grp)}
+                      className={[
+                        'rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors',
+                        selectedFriend.group === grp
+                          ? 'border-matcha bg-matcha/15 text-matcha'
+                          : 'border-line bg-paper text-muted hover:text-ink',
+                      ].join(' ')}
+                    >
+                      {grp}
+                    </button>
+                  ))}
+                </div>
                 {selectedFriend.isKeyContact && (
-                  <p className="mt-1 text-xs text-terracotta">
+                  <p className="mt-1.5 text-xs text-terracotta">
                     ★ 重點聯絡朋友（超過 3 個月會溫和提醒）
                   </p>
                 )}

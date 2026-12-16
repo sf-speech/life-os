@@ -21,6 +21,7 @@ import { useToast } from '../../store/ToastContext';
 import {
   addDays,
   formatChineseDate,
+  formatDayMonth,
   formatMonthLabel,
   getLocalDateStr,
   getLocalISOString,
@@ -681,16 +682,26 @@ export function GoalTrackingModule() {
                   key={d.key}
                   type="button"
                   onClick={() => handleCycleChallengeDay(d.key)}
-                  title="點擊循環：成功 → 未達成 → 休息 → 清空"
+                  title={`${d.dateStr} · 點擊循環：成功 → 未達成 → 休息 → 清空`}
                   className={[
-                    'flex flex-col items-center gap-1.5 rounded-xl border p-2 transition-colors',
+                    'flex flex-col items-center gap-1 rounded-xl border px-1 py-2 transition-colors sm:p-2',
                     isToday ? 'border-matcha/50 bg-matcha/5' : 'border-transparent hover:bg-subtle/40',
                   ].join(' ')}
                 >
-                  <span className="text-xs text-muted">週{d.label}</span>
+                  <div className="flex flex-col items-center leading-tight">
+                    <span className="text-[11px] font-medium text-muted sm:text-xs">週{d.label}</span>
+                    <span
+                      className={[
+                        'tabular-nums text-[10px]',
+                        isToday ? 'font-semibold text-matcha' : 'text-muted/85',
+                      ].join(' ')}
+                    >
+                      {formatDayMonth(d.dateStr)}
+                    </span>
+                  </div>
                   <span
                     className={[
-                      'flex h-9 w-9 items-center justify-center rounded-full border text-xs font-semibold transition-transform active:scale-90',
+                      'mt-0.5 flex h-9 w-9 items-center justify-center rounded-full border text-xs font-semibold transition-transform active:scale-90',
                       badgeStyle,
                       popKey === `ch_${d.key}` ? 'animate-check-pop' : '',
                     ].join(' ')}
@@ -702,7 +713,7 @@ export function GoalTrackingModule() {
                     ) : status === 'missed' ? (
                       '—'
                     ) : (
-                      <span className="tabular-nums text-[11px]">{d.dateStr.slice(8)}</span>
+                      <span className="tabular-nums text-[10px]">{formatDayMonth(d.dateStr)}</span>
                     )}
                   </span>
                 </button>

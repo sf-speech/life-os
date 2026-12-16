@@ -422,44 +422,47 @@ export function TodayFocusModule() {
 
   return (
     <div className="section-stack animate-fade-in">
-      {/* Page Title */}
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <p className="text-xs font-medium tracking-wider text-muted uppercase">
+      {/* Page Title (compact on mobile so 3-tense focus sits cleanly above the fold) */}
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="flex items-baseline gap-2 sm:block">
+          <p className="text-[11px] font-medium tracking-wider text-muted uppercase sm:text-xs">
             01 · Today&apos;s Focus
           </p>
-          <h2 className="mt-0.5 text-2xl font-semibold tracking-tight text-ink">
+          <h2 className="text-lg font-semibold tracking-tight text-ink sm:mt-0.5 sm:text-2xl">
             今日焦點
           </h2>
         </div>
-        <p className="tabular-nums text-xs text-muted">
+        <p className="hidden tabular-nums text-xs text-muted sm:block">
           專注當下・可拖放排序待辦或按 Enter 即時新增
         </p>
       </div>
 
-      {/* Top Half: Three-Tense Focus (Yesterday / Today / Tomorrow) */}
-      <div className="bento-gap grid grid-cols-1 lg:grid-cols-3">
+      {/* Top Half: Three-Tense Focus — mobile portrait: [Today] on top + [Yesterday | Tomorrow] side-by-side; landscape/desktop: 3 columns */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:gap-4">
         {/* Yesterday's Accomplishments */}
-        <BentoCard className="flex flex-col">
-          <div className="flex items-center justify-between border-b border-line/70 pb-3">
-            <div className="flex items-center gap-2">
-              <Sunset size={16} strokeWidth={1.75} className="text-muted" />
-              <div>
-                <h3 className="text-sm font-semibold text-ink">昨日成就</h3>
-                <p className="text-[11px] text-muted">Accomplishments</p>
+        <BentoCard
+          noPad
+          className="order-2 col-span-1 flex flex-col p-2.5 sm:order-1 sm:p-4 lg:p-5"
+        >
+          <div className="flex items-center justify-between gap-1 border-b border-line/70 pb-2 sm:pb-3">
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+              <Sunset size={15} strokeWidth={1.75} className="shrink-0 text-muted" />
+              <div className="min-w-0">
+                <h3 className="truncate text-xs font-semibold text-ink sm:text-sm">昨日成就</h3>
+                <p className="hidden text-[11px] text-muted sm:block">Accomplishments</p>
               </div>
             </div>
-            <div className="flex rounded-lg border border-line bg-paper p-0.5 text-[10px]">
+            <div className="flex shrink-0 rounded-lg border border-line bg-paper p-0.5 text-[10px]">
               {[
-                { id: 'yesterday', label: '昨日' },
-                { id: 'today', label: '今日' },
+                { id: 'yesterday', label: '昨' },
+                { id: 'today', label: '今' },
               ].map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => setAccDateMode(opt.id)}
                   className={[
-                    'rounded-md px-2 py-0.5 transition-colors',
+                    'rounded-md px-1.5 py-0.5 transition-colors sm:px-2',
                     accDateMode === opt.id
                       ? 'bg-card font-semibold text-ink shadow-card'
                       : 'text-muted hover:text-ink',
@@ -471,35 +474,35 @@ export function TodayFocusModule() {
             </div>
           </div>
 
-          <form onSubmit={handleAddAccomplishment} className="mt-3 flex gap-1.5">
+          <form onSubmit={handleAddAccomplishment} className="mt-2 flex gap-1 sm:mt-3 sm:gap-1.5">
             <input
               type="text"
               value={newAccText}
               onChange={(e) => setNewAccText(e.target.value)}
-              placeholder={`記低${accDateMode === 'yesterday' ? '昨日' : '今日'}完成嘅小事...`}
-              className="min-w-0 flex-1 rounded-xl border border-line bg-paper px-3 py-1.5 text-xs text-ink outline-none focus:border-matcha"
+              placeholder={accDateMode === 'yesterday' ? '昨日完成...' : '今日完成...'}
+              className="min-w-0 flex-1 rounded-xl border border-line bg-paper px-2 py-1 text-[11px] text-ink outline-none focus:border-matcha sm:px-3 sm:py-1.5 sm:text-xs"
             />
             <button
               type="submit"
               disabled={!newAccText.trim()}
               aria-label="新增成就"
-              className="inline-flex shrink-0 items-center justify-center rounded-xl bg-subtle px-2.5 text-ink transition-colors hover:bg-matcha hover:text-paper disabled:opacity-40"
+              className="inline-flex shrink-0 items-center justify-center rounded-xl bg-subtle px-2 text-ink transition-colors hover:bg-matcha hover:text-paper disabled:opacity-40 sm:px-2.5"
             >
-              <Plus size={14} strokeWidth={2} />
+              <Plus size={13} strokeWidth={2} />
             </button>
           </form>
 
-          <ul className="mt-3 flex-1 space-y-2">
+          <ul className="mt-2 max-h-40 flex-1 space-y-1.5 overflow-y-auto pr-0.5 sm:mt-3 sm:max-h-none sm:space-y-2 sm:overflow-visible">
             {displayAccomplishments.map((item) => (
               <li
                 key={item.id}
-                className="group flex items-start justify-between gap-2 rounded-xl bg-paper/70 px-3 py-2 text-sm leading-relaxed text-ink"
+                className="group flex items-start justify-between gap-1.5 rounded-xl bg-paper/70 px-2 py-1.5 text-xs leading-snug text-ink sm:gap-2 sm:px-3 sm:py-2 sm:text-sm sm:leading-relaxed"
               >
-                <div className="flex min-w-0 flex-1 items-start gap-2">
+                <div className="flex min-w-0 flex-1 items-start gap-1.5 sm:gap-2">
                   <CheckCircle2
-                    size={15}
+                    size={13}
                     strokeWidth={1.75}
-                    className="mt-1 shrink-0 text-sage"
+                    className="mt-0.5 shrink-0 text-sage sm:mt-1"
                   />
                   <div className="min-w-0 flex-1">
                     <InlineEditable
@@ -507,10 +510,10 @@ export function TodayFocusModule() {
                       onSave={(val) => handleEditAccomplishment(item.id, val)}
                       showIcon={false}
                       maxLength={120}
-                      className="w-full px-0 py-0 text-sm"
+                      className="w-full px-0 py-0 text-xs sm:text-sm"
                       inputClassName="w-full text-xs"
                     />
-                    <span className="tabular-nums block text-[10px] text-muted">
+                    <span className="tabular-nums hidden text-[10px] text-muted sm:block">
                       {formatChineseDate(item.date)}
                     </span>
                   </div>
@@ -519,28 +522,31 @@ export function TodayFocusModule() {
                   type="button"
                   onClick={() => handleDeleteAccomplishment(item.id)}
                   aria-label="刪除成就"
-                  className="rounded-lg p-1 text-muted opacity-0 transition-opacity hover:bg-subtle hover:text-terracotta group-hover:opacity-100 focus:opacity-100"
+                  className="hidden rounded-lg p-1 text-muted opacity-0 transition-opacity hover:bg-subtle hover:text-terracotta group-hover:opacity-100 focus:opacity-100 sm:inline-flex"
                 >
                   <Trash2 size={13} strokeWidth={1.75} />
                 </button>
               </li>
             ))}
             {displayAccomplishments.length === 0 && (
-              <li className="py-4 text-center text-xs text-muted">
-                未有成就紀錄，微小嘅完成都值得記低。
+              <li className="py-3 text-center text-[11px] text-muted sm:py-4 sm:text-xs">
+                微小嘅完成都值得記低。
               </li>
             )}
           </ul>
         </BentoCard>
 
-        {/* Today's To-do (Hero Center Card with Drag & Drop + Inline Enter) */}
-        <BentoCard className="flex flex-col border-matcha/35 ring-1 ring-matcha/10">
-          <div className="flex items-center justify-between border-b border-line/70 pb-3">
+        {/* Today's To-do (Top Hero on mobile portrait, center Hero on landscape/desktop) */}
+        <BentoCard
+          noPad
+          className="order-1 col-span-2 flex flex-col border-matcha/35 p-3 ring-1 ring-matcha/10 sm:order-2 sm:col-span-1 sm:p-4 lg:p-5"
+        >
+          <div className="flex items-center justify-between border-b border-line/70 pb-2 sm:pb-3">
             <div className="flex items-center gap-2">
-              <SunMedium size={16} strokeWidth={1.75} className="text-matcha" />
-              <div>
-                <h3 className="text-sm font-semibold text-ink">今日待辦</h3>
-                <p className="text-[11px] text-muted">Today&apos;s To-do</p>
+              <SunMedium size={15} strokeWidth={1.75} className="text-matcha sm:size-4" />
+              <div className="flex items-baseline gap-1.5 sm:block">
+                <h3 className="text-xs font-semibold text-ink sm:text-sm">今日待辦</h3>
+                <p className="text-[10px] text-muted sm:text-[11px]">Today&apos;s To-do</p>
               </div>
             </div>
             <Badge tone="matcha" className="tabular-nums">
@@ -549,13 +555,13 @@ export function TodayFocusModule() {
           </div>
 
           {/* Inline Enter Capture */}
-          <form onSubmit={handleAddTodo} className="mt-3 flex gap-1.5">
+          <form onSubmit={handleAddTodo} className="mt-2 flex gap-1.5 sm:mt-3">
             <input
               type="text"
               value={newTodoText}
               onChange={(e) => setNewTodoText(e.target.value)}
               placeholder="寫低今日待辦，按 Enter 新增..."
-              className="min-w-0 flex-1 rounded-xl border border-line bg-paper px-3 py-1.5 text-xs text-ink outline-none focus:border-matcha"
+              className="min-w-0 flex-1 rounded-xl border border-line bg-paper px-2.5 py-1 text-xs text-ink outline-none focus:border-matcha sm:px-3 sm:py-1.5"
             />
             <button
               type="submit"
@@ -567,7 +573,7 @@ export function TodayFocusModule() {
             </button>
           </form>
 
-          <ul className="mt-3 flex-1 space-y-2">
+          <ul className="mt-2 max-h-44 flex-1 space-y-1.5 overflow-y-auto pr-0.5 sm:mt-3 sm:max-h-none sm:space-y-2 sm:overflow-visible">
             {activeTodos.map((todo, index) => {
               const isOverdue = !todo.completed && todo.date < today;
               const isDropTarget = dragOverId === todo.id && draggedId !== todo.id;
@@ -595,7 +601,7 @@ export function TodayFocusModule() {
                     setDragOverId(null);
                   }}
                   className={[
-                    'group flex flex-col gap-1.5 rounded-xl border px-2.5 py-2 text-sm transition-all',
+                    'group flex flex-col gap-1 rounded-xl border px-2 py-1.5 text-xs transition-all sm:gap-1.5 sm:px-2.5 sm:py-2 sm:text-sm',
                     todo.completed
                       ? 'border-line/50 bg-subtle/40 text-muted'
                       : isOverdue
@@ -605,7 +611,7 @@ export function TodayFocusModule() {
                     draggedId === todo.id ? 'opacity-50' : '',
                   ].join(' ')}
                 >
-                  <div className="flex items-start gap-2">
+                  <div className="flex items-start gap-1.5 sm:gap-2">
                     <span
                       title="拖放排序"
                       className="mt-1 hidden cursor-grab text-muted/50 hover:text-muted sm:inline-block"
@@ -622,10 +628,10 @@ export function TodayFocusModule() {
                       }`}
                     >
                       {todo.completed ? (
-                        <CheckCircle2 size={17} strokeWidth={1.75} className="text-sage" />
+                        <CheckCircle2 size={16} strokeWidth={1.75} className="text-sage" />
                       ) : (
                         <Circle
-                          size={17}
+                          size={16}
                           strokeWidth={1.75}
                           className="text-muted hover:text-matcha"
                         />
@@ -638,21 +644,21 @@ export function TodayFocusModule() {
                         onSave={(val) => handleEditTodo(todo.id, val)}
                         showIcon={false}
                         maxLength={120}
-                        className={`w-full px-0 py-0 text-sm ${
+                        className={`w-full px-0 py-0 text-xs sm:text-sm ${
                           todo.completed ? 'line-through opacity-75' : ''
                         }`}
                         inputClassName="w-full text-xs"
                       />
                     </div>
 
-                    {/* Row Actions: Reorder arrows, Archive, Delete */}
+                    {/* Row Actions */}
                     <div className="flex shrink-0 items-center gap-0.5 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
                       <button
                         type="button"
                         disabled={index === 0}
                         onClick={() => moveTodoByStep(todo.id, -1)}
                         aria-label="上移"
-                        className="rounded p-1 text-muted hover:bg-subtle hover:text-ink disabled:opacity-25"
+                        className="hidden rounded p-1 text-muted hover:bg-subtle hover:text-ink disabled:opacity-25 sm:inline-flex"
                       >
                         <ArrowUp size={12} strokeWidth={1.75} />
                       </button>
@@ -661,7 +667,7 @@ export function TodayFocusModule() {
                         disabled={index === activeTodos.length - 1}
                         onClick={() => moveTodoByStep(todo.id, 1)}
                         aria-label="下移"
-                        className="rounded p-1 text-muted hover:bg-subtle hover:text-ink disabled:opacity-25"
+                        className="hidden rounded p-1 text-muted hover:bg-subtle hover:text-ink disabled:opacity-25 sm:inline-flex"
                       >
                         <ArrowDown size={12} strokeWidth={1.75} />
                       </button>
@@ -688,24 +694,24 @@ export function TodayFocusModule() {
 
                   {/* Forgiving Overdue Strip */}
                   {isOverdue && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 pl-6 pt-0.5">
-                      <span className="tabular-nums inline-flex items-center gap-1 text-[11px] text-terracotta">
-                        <Clock size={11} strokeWidth={1.75} />
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 pl-5 pt-0.5 sm:pl-6">
+                      <span className="tabular-nums inline-flex items-center gap-1 text-[10px] text-terracotta sm:text-[11px]">
+                        <Clock size={10} strokeWidth={1.75} />
                         原定 {todo.date.slice(5)}，唔使急
                       </span>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => handlePostponeTodo(todo.id)}
-                          className="inline-flex items-center gap-1 rounded-full bg-terracotta/15 px-2.5 py-0.5 text-[11px] font-medium text-terracotta transition-colors hover:bg-terracotta/25"
+                          className="inline-flex items-center gap-1 rounded-full bg-terracotta/15 px-2 py-0.5 text-[10px] font-medium text-terracotta transition-colors hover:bg-terracotta/25 sm:px-2.5 sm:text-[11px]"
                         >
-                          <CalendarArrowUp size={11} strokeWidth={1.75} />
-                          順延至今日
+                          <CalendarArrowUp size={10} strokeWidth={1.75} />
+                          順延今日
                         </button>
                         <button
                           type="button"
                           onClick={() => handleArchiveTodo(todo.id)}
-                          className="rounded-full bg-subtle px-2 py-0.5 text-[11px] text-muted hover:text-ink"
+                          className="rounded-full bg-subtle px-2 py-0.5 text-[10px] text-muted hover:text-ink sm:text-[11px]"
                         >
                           歸檔
                         </button>
@@ -716,7 +722,7 @@ export function TodayFocusModule() {
               );
             })}
             {activeTodos.length === 0 && (
-              <li className="py-4 text-center text-xs text-muted">
+              <li className="py-3 text-center text-[11px] text-muted sm:py-4 sm:text-xs">
                 今日待辦清單清空，留白俾自己唞唞。
               </li>
             )}
@@ -724,43 +730,46 @@ export function TodayFocusModule() {
         </BentoCard>
 
         {/* Tomorrow's Expectations */}
-        <BentoCard className="flex flex-col">
-          <div className="flex items-center justify-between border-b border-line/70 pb-3">
-            <div className="flex items-center gap-2">
-              <Sunrise size={16} strokeWidth={1.75} className="text-terracotta" />
-              <div>
-                <h3 className="text-sm font-semibold text-ink">明日期待</h3>
-                <p className="text-[11px] text-muted">To Expect</p>
+        <BentoCard
+          noPad
+          className="order-3 col-span-1 flex flex-col p-2.5 sm:p-4 lg:p-5"
+        >
+          <div className="flex items-center justify-between gap-1 border-b border-line/70 pb-2 sm:pb-3">
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+              <Sunrise size={15} strokeWidth={1.75} className="shrink-0 text-terracotta" />
+              <div className="min-w-0">
+                <h3 className="truncate text-xs font-semibold text-ink sm:text-sm">明日期待</h3>
+                <p className="hidden text-[11px] text-muted sm:block">To Expect</p>
               </div>
             </div>
-            <span className="tabular-nums text-xs text-muted">
+            <span className="tabular-nums shrink-0 text-[10px] text-muted sm:text-xs">
               {formatChineseDate(tomorrow).split(' ')[0]}
             </span>
           </div>
 
-          <form onSubmit={handleAddExpectation} className="mt-3 flex gap-1.5">
+          <form onSubmit={handleAddExpectation} className="mt-2 flex gap-1 sm:mt-3 sm:gap-1.5">
             <input
               type="text"
               value={newExpText}
               onChange={(e) => setNewExpText(e.target.value)}
-              placeholder="聽日有啲咩值得期待..."
-              className="min-w-0 flex-1 rounded-xl border border-line bg-paper px-3 py-1.5 text-xs text-ink outline-none focus:border-matcha"
+              placeholder="值得期待..."
+              className="min-w-0 flex-1 rounded-xl border border-line bg-paper px-2 py-1 text-[11px] text-ink outline-none focus:border-matcha sm:px-3 sm:py-1.5 sm:text-xs"
             />
             <button
               type="submit"
               disabled={!newExpText.trim()}
               aria-label="新增明日期待"
-              className="inline-flex shrink-0 items-center justify-center rounded-xl bg-subtle px-2.5 text-ink transition-colors hover:bg-matcha hover:text-paper disabled:opacity-40"
+              className="inline-flex shrink-0 items-center justify-center rounded-xl bg-subtle px-2 text-ink transition-colors hover:bg-matcha hover:text-paper disabled:opacity-40 sm:px-2.5"
             >
-              <Plus size={14} strokeWidth={2} />
+              <Plus size={13} strokeWidth={2} />
             </button>
           </form>
 
-          <ul className="mt-3 flex-1 space-y-2">
+          <ul className="mt-2 max-h-40 flex-1 space-y-1.5 overflow-y-auto pr-0.5 sm:mt-3 sm:max-h-none sm:space-y-2 sm:overflow-visible">
             {upcomingExpectations.map((exp) => (
               <li
                 key={exp.id}
-                className="group flex items-start justify-between gap-2 rounded-xl bg-paper/70 px-3 py-2 text-sm text-ink"
+                className="group flex items-start justify-between gap-1.5 rounded-xl bg-paper/70 px-2 py-1.5 text-xs leading-snug text-ink sm:gap-2 sm:px-3 sm:py-2 sm:text-sm"
               >
                 <div className="min-w-0 flex-1">
                   <InlineEditable
@@ -768,10 +777,10 @@ export function TodayFocusModule() {
                     onSave={(val) => handleEditExpectation(exp.id, val)}
                     showIcon={false}
                     maxLength={120}
-                    className="w-full px-0 py-0 text-sm"
+                    className="w-full px-0 py-0 text-xs sm:text-sm"
                     inputClassName="w-full text-xs"
                   />
-                  <span className="tabular-nums mt-0.5 block text-[10px] text-muted">
+                  <span className="tabular-nums mt-0.5 hidden text-[10px] text-muted sm:block">
                     預計：{formatChineseDate(exp.targetDate)}
                   </span>
                 </div>
@@ -779,15 +788,15 @@ export function TodayFocusModule() {
                   type="button"
                   onClick={() => handleDeleteExpectation(exp.id)}
                   aria-label="刪除期待"
-                  className="rounded-lg p-1 text-muted opacity-0 transition-opacity hover:bg-subtle hover:text-terracotta group-hover:opacity-100 focus:opacity-100"
+                  className="hidden rounded-lg p-1 text-muted opacity-0 transition-opacity hover:bg-subtle hover:text-terracotta group-hover:opacity-100 focus:opacity-100 sm:inline-flex"
                 >
                   <Trash2 size={13} strokeWidth={1.75} />
                 </button>
               </li>
             ))}
             {upcomingExpectations.length === 0 && (
-              <li className="py-4 text-center text-xs text-muted">
-                為聽日留一件期待嘅小事，起身會更有動力。
+              <li className="py-3 text-center text-[11px] text-muted sm:py-4 sm:text-xs">
+                為聽日留一件期待小事。
               </li>
             )}
           </ul>
@@ -796,38 +805,45 @@ export function TodayFocusModule() {
 
       {/* Bottom Half: 8 Module Bento Summary Cards */}
       <div>
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-ink">生活各面相概覽（點擊卡片跳轉）</h3>
-          <span className="text-xs text-muted">8 個核心模組即時摘要</span>
+        <div className="mb-2.5 flex items-center justify-between sm:mb-3">
+          <h3 className="text-xs font-semibold text-ink sm:text-sm">
+            生活各面相概覽（點擊卡片跳轉）
+          </h3>
+          <span className="text-[11px] text-muted sm:text-xs">8 個核心模組即時摘要</span>
         </div>
 
-        <div className="bento-gap grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4 xl:gap-4">
           {summaryCards.map(({ module, kpi, kpiLabel, detail, tone }) => (
             <BentoCard
               key={module.id}
               onClick={() => navigate(module.hash)}
-              className="group flex flex-col justify-between"
+              noPad
+              className="group flex flex-col justify-between p-3 sm:p-5"
             >
               <div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-subtle text-matcha">
-                      <ModuleIcon name={module.iconName} size={16} />
+                <div className="flex items-center justify-between gap-1">
+                  <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-subtle text-matcha sm:h-8 sm:w-8">
+                      <ModuleIcon name={module.iconName} size={15} />
                     </div>
-                    <div>
-                      <div className="text-sm font-semibold text-ink">{module.titleZh}</div>
-                      <div className="text-[10px] text-muted">{module.titleEn}</div>
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-semibold text-ink sm:text-sm">
+                        {module.titleZh}
+                      </div>
+                      <div className="truncate text-[9px] text-muted sm:text-[10px]">
+                        {module.titleEn}
+                      </div>
                     </div>
                   </div>
                   <ArrowUpRight
-                    size={16}
+                    size={15}
                     strokeWidth={1.75}
-                    className="text-muted transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-matcha"
+                    className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-matcha"
                   />
                 </div>
 
-                <div className="mt-4">
-                  <div className="tabular-nums text-xl font-semibold tracking-tight text-ink">
+                <div className="mt-2.5 sm:mt-4">
+                  <div className="tabular-nums text-base font-semibold tracking-tight text-ink sm:text-xl">
                     {kpi}
                   </div>
                   <div className="mt-0.5">
@@ -836,7 +852,7 @@ export function TodayFocusModule() {
                 </div>
               </div>
 
-              <p className="mt-3 line-clamp-2 border-t border-line/60 pt-2.5 text-xs leading-relaxed text-muted">
+              <p className="mt-2 line-clamp-2 border-t border-line/60 pt-2 text-[11px] leading-relaxed text-muted sm:mt-3 sm:pt-2.5 sm:text-xs">
                 {detail}
               </p>
             </BentoCard>

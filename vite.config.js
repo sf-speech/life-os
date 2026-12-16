@@ -5,6 +5,7 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   build: {
+    assetsInlineLimit: 32768,
     rollupOptions: {
       output: {
         manualChunks: {

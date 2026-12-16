@@ -17,6 +17,7 @@ import { useToast } from '../../store/ToastContext';
 import {
   addDays,
   formatChineseDate,
+  formatDayMonth,
   getLocalDateStr,
   getLocalISOString,
   getWeekDates,
@@ -397,10 +398,15 @@ export function WeeklyReviewModal() {
                         key={d.key}
                         type="button"
                         onClick={() => handleCycleChallengeDay(d.key)}
-                        title="點擊切換：成功 / 未達成 / 休息 / 空白"
+                        title={`${d.dateStr} · 點擊切換：成功 / 未達成 / 休息 / 空白`}
                         className="flex flex-col items-center gap-1"
                       >
-                        <span className="text-[11px] text-muted">週{d.label}</span>
+                        <div className="flex flex-col items-center leading-tight">
+                          <span className="text-[11px] font-medium text-muted">週{d.label}</span>
+                          <span className="tabular-nums text-[10px] text-muted/85">
+                            {formatDayMonth(d.dateStr)}
+                          </span>
+                        </div>
                         <span
                           className={`flex h-8 w-8 items-center justify-center rounded-full border text-xs font-medium transition-transform active:scale-90 ${dotClass}`}
                         >

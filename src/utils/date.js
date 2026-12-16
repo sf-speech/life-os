@@ -150,6 +150,15 @@ export function formatFullChineseDate(dateStr) {
 }
 
 /**
+ * @param {string} dateStr YYYY-MM-DD
+ * @returns {string} Hong Kong compact D/M format e.g. "16/12"
+ */
+export function formatDayMonth(dateStr) {
+  const dt = parseLocalDate(dateStr);
+  return `${dt.getDate()}/${dt.getMonth() + 1}`;
+}
+
+/**
  * @param {string} monthStr YYYY-MM
  * @returns {string} e.g. "2026年12月"
  */
@@ -296,3 +305,65 @@ export function getDailyGanZhi(date = new Date()) {
     fullLabel: `${yearPillar} ${monthPillar} ${dayPillar}`,
   };
 }
+
+const ELEMENT_INTERACTION = {
+  木: {
+    short: '喜木洩秀・利表達創作與行公園',
+    detail: '今日木氣助你把內在思考化作文字或行動，特別適合寫作、整理筆記、與重要的人真誠傾談或去公園散步。',
+  },
+  火: {
+    short: '喜火暖局・精力較佳宜主動推進',
+    detail: '火氣溫暖金水偏寒格局，今日做事更易有火花與執行力，適合推動難度較高嘅待辦、曬午後太陽或約朋友見面。',
+  },
+  土: {
+    short: '土氣穩重・宜梳理財務與專注一件事',
+    detail: '土氣有助定神落實，今日唔適合貪多求快，專心清走 1–2 項重點待辦同核對財務預算會特別踏實。',
+  },
+  金: {
+    short: '金氣偏旺易多慮・宜斷捨離少內耗',
+    detail: '今日金氣重容易鑽牛角尖或過度要求完美，記住允許自己留白，整理桌面與物品，收工早啲休息。',
+  },
+  水: {
+    short: '水旺思緒細密・宜靜讀沉澱與留白',
+    detail: '水氣偏重令感受同觀察力敏銳，但過多應酬會消耗能量；適合泡茶安靜閱讀、寫思緒碎片，保持界線感。',
+  },
+};
+
+/**
+ * Generate personalized daily lifestyle suggestions anchored to birthDate (default 1998-09-23).
+ * @param {ReturnType<typeof getDailyGanZhi>} todayGanZhi
+ * @param {string} [birthDate]
+ */
+export function getPersonalDailyAdvice(todayGanZhi, birthDate = '1998-09-23') {
+  const bDate = parseLocalDate(birthDate || '1998-09-23');
+  const natal = getDailyGanZhi(bDate);
+  const by = bDate.getFullYear();
+  const bm = bDate.getMonth() + 1;
+  const bd = bDate.getDate();
+
+  const elInfo = ELEMENT_INTERACTION[todayGanZhi.dayElement] || ELEMENT_INTERACTION['木'];
+
+  // Subtle branch check against day branch (卯酉相沖, 辰酉六合, 酉酉自刑)
+  let branchTip = '';
+  if (natal.dayBranch === '酉') {
+    if (todayGanZhi.dayBranch === '卯') {
+      branchTip = '流日卯酉相沖，外出與對話放慢半拍，重要決定留待明日再定。';
+    } else if (todayGanZhi.dayBranch === '辰') {
+      branchTip = '流日辰酉相合，人際協作與溝通特別順暢，適合約摯友或伴侶。';
+    } else if (todayGanZhi.dayBranch === '酉') {
+      branchTip = '流日見酉較易自我要求過高，記得對自己寬容少少。';
+    }
+  }
+
+  return {
+    birthLabel: `${String(by).slice(-2)}/${bm}/${bd}`,
+    natalShort: `${natal.dayStem}${natal.dayElement}日主（${natal.yearPillar} ${natal.monthPillar} ${natal.dayPillar}）`,
+    natalTraits:
+      birthDate === '1998-09-23'
+        ? '戊寅年 辛酉月 癸酉日 · 金白水清、思緒細膩，宜用「木」疏通輸出＋「火」暖局行動'
+        : `${natal.fullLabel} · ${natal.dayStem}（${natal.dayElement}）日主日常節奏參考`,
+    shortTip: elInfo.short,
+    detailTip: branchTip ? `${elInfo.detail} ${branchTip}` : elInfo.detail,
+  };
+}
+

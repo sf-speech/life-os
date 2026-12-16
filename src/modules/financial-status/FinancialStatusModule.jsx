@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDownLeft,
@@ -6,11 +6,13 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Pencil,
   PiggyBank,
   Plus,
   SlidersHorizontal,
   Trash2,
   Wallet,
+  X,
 } from 'lucide-react';
 import {
   Area,
@@ -35,6 +37,14 @@ import { createId } from '../../utils/id';
 import { BentoCard } from '../../components/ui/BentoCard';
 import { Badge } from '../../components/ui/Badge';
 import { InlineEditable } from '../../components/ui/InlineEditable';
+
+const QUICK_TX_PRESETS = [
+  { label: '☕ 咖啡 $48', type: 'expense', amount: '48', catMatch: '飲食', fallbackCat: 'food', note: '手沖咖啡' },
+  { label: '🍜 茶記 $68', type: 'expense', amount: '68', catMatch: '餐飲', fallbackCat: 'food', note: '茶餐廳午餐' },
+  { label: '🚇 八達通 $250', type: 'expense', amount: '250', catMatch: '交通', fallbackCat: 'transport', note: '八達通增值' },
+  { label: '🛒 超市 $180', type: 'expense', amount: '180', catMatch: '購物', fallbackCat: 'shopping', note: '日常用品採購' },
+  { label: '💼 副業 +$1,500', type: 'income', amount: '1500', catMatch: 'side', fallbackCat: 'side', note: '週末自由接案' },
+];
 
 function ChartTooltip({ active, payload, label }) {
   if (!active || !payload || payload.length === 0) return null;
@@ -90,6 +100,12 @@ export function FinancialStatusModule() {
   );
   const [txDate, setTxDate] = useState(today);
   const [txNote, setTxNote] = useState('');
+
+  // Inline transaction editor
+  const [editingTxId, setEditingTxId] = useState(null);
+  const [editTxDraft, setEditTxDraft] = useState(null);
+
+  const txAmountInputRef = useRef(null);
 
   useEffect(() => {
     if (selectedMonth === curMonth) {
@@ -233,6 +249,51 @@ export function FinancialStatusModule() {
     setNewCatLimit('1000');
   };
 
+  const handleDeleteBudgetCategory = (cat) => {
+    if (data.money.budgets.length <= 1) {
+      showToast({ message: '至少保留一個開支預算分類', tone: 'warning' });
+      return;
+    }
+    mutateWithUndo(
+      (prev) => ({
+        ...prev,
+        money: {
+          ...prev.money,
+          budgets: prev.money.budgets.filter((b) => b.id !== cat.id),
+        },
+      }),
+      `已刪除預算分類「${cat.name}」`
+    );
+  };
+
+  const jumpToQuickEntry = (targetType) => {
+    setTxType(targetType);
+    if (targetType === 'expense') {
+      setTxCategoryId(data.money.budgets[0]?.id || 'food');
+    } else {
+      setTxCategoryId(INCOME_CATEGORIES[0]?.id || 'salary');
+    }
+    setTimeout(() => {
+      txAmountInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      txAmountInputRef.current?.focus();
+    }, 40);
+  };
+
+  const applyPresetTx = (preset) => {
+    setTxType(preset.type);
+    setTxAmount(preset.amount);
+    setTxNote(preset.note);
+    if (preset.type === 'expense') {
+      const found =
+        data.money.budgets.find((b) => b.name.includes(preset.catMatch)) ||
+        data.money.budgets[0];
+      setTxCategoryId(found?.id || preset.fallbackCat);
+    } else {
+      setTxCategoryId(preset.fallbackCat);
+    }
+    txAmountInputRef.current?.focus();
+  };
+
   const handleAddTransaction = (e) => {
     e.preventDefault();
     const amount = Number(txAmount);
@@ -265,6 +326,61 @@ export function FinancialStatusModule() {
       message: `已記錄${txType === 'income' ? '收入' : '支出'} HK$${amount.toLocaleString()}`,
       tone: 'success',
     });
+  };
+
+  const handleStartEditTx = (tx) => {
+    setEditingTxId(tx.id);
+    setEditTxDraft({
+      date: tx.date || today,
+      type: tx.type || 'expense',
+      categoryId:
+        tx.categoryId ||
+        (tx.type === 'income'
+          ? INCOME_CATEGORIES[0].id
+          : data.money.budgets[0]?.id || 'food'),
+      note: tx.note || '',
+      amount: String(tx.amount ?? ''),
+    });
+  };
+
+  const handleSaveEditTx = (e) => {
+    e.preventDefault();
+    if (!editingTxId || !editTxDraft) return;
+    const numericAmount = Number(editTxDraft.amount);
+    if (!numericAmount || numericAmount <= 0) {
+      showToast({ message: '請輸入大於 0 嘅金額', tone: 'warning' });
+      return;
+    }
+
+    const updatedDate = editTxDraft.date || today;
+    updateData((prev) => ({
+      ...prev,
+      money: {
+        ...prev.money,
+        transactions: prev.money.transactions.map((t) =>
+          t.id === editingTxId
+            ? {
+                ...t,
+                date: updatedDate,
+                type: editTxDraft.type,
+                categoryId: editTxDraft.categoryId,
+                note:
+                  editTxDraft.note.trim() ||
+                  categoryNameMap[editTxDraft.categoryId] ||
+                  '日常紀錄',
+                amount: numericAmount,
+              }
+            : t
+        ),
+      },
+    }));
+
+    if (updatedDate.slice(0, 7) !== selectedMonth) {
+      setSelectedMonth(updatedDate.slice(0, 7));
+    }
+    setEditingTxId(null);
+    setEditTxDraft(null);
+    showToast({ message: '已更新收支紀錄', tone: 'success' });
   };
 
   const handleEditTxNote = (txId, note) => {
@@ -405,7 +521,17 @@ export function FinancialStatusModule() {
         <BentoCard>
           <div className="flex items-center justify-between">
             <span className="text-xs text-muted">本月收入</span>
-            <ArrowDownLeft size={16} strokeWidth={1.75} className="text-sage" />
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => jumpToQuickEntry('income')}
+                className="inline-flex items-center gap-0.5 rounded-lg border border-sage/40 bg-sage/10 px-2 py-0.5 text-[11px] font-medium text-sage transition-colors hover:bg-sage/20"
+              >
+                <Plus size={11} strokeWidth={2} />
+                記收入
+              </button>
+              <ArrowDownLeft size={16} strokeWidth={1.75} className="text-sage" />
+            </div>
           </div>
           <div className="tabular-nums mt-2 text-2xl font-semibold text-ink">
             HK${monthIncome.toLocaleString()}
@@ -416,7 +542,17 @@ export function FinancialStatusModule() {
         <BentoCard>
           <div className="flex items-center justify-between">
             <span className="text-xs text-muted">本月支出</span>
-            <ArrowUpRight size={16} strokeWidth={1.75} className="text-terracotta" />
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => jumpToQuickEntry('expense')}
+                className="inline-flex items-center gap-0.5 rounded-lg border border-terracotta/40 bg-terracotta/10 px-2 py-0.5 text-[11px] font-medium text-terracotta transition-colors hover:bg-terracotta/20"
+              >
+                <Plus size={11} strokeWidth={2} />
+                記支出
+              </button>
+              <ArrowUpRight size={16} strokeWidth={1.75} className="text-terracotta" />
+            </div>
           </div>
           <div className="tabular-nums mt-2 text-2xl font-semibold text-ink">
             HK${monthExpense.toLocaleString()}
@@ -489,15 +625,27 @@ export function FinancialStatusModule() {
                     </strong>
                     <span>/</span>
                     {editingBudgets ? (
-                      <input
-                        type="number"
-                        min="0"
-                        step="100"
-                        value={row.monthlyLimit}
-                        aria-label={`${row.name} 月度預算`}
-                        onChange={(e) => handleUpdateBudgetLimit(row.id, e.target.value)}
-                        className="tabular-nums w-20 rounded-lg border border-matcha/50 bg-paper px-2 py-0.5 text-right text-xs text-ink outline-none"
-                      />
+                      <div className="flex items-center gap-1">
+                        <input
+                          type="number"
+                          min="0"
+                          step="100"
+                          value={row.monthlyLimit}
+                          aria-label={`${row.name} 月度預算`}
+                          onChange={(e) => handleUpdateBudgetLimit(row.id, e.target.value)}
+                          className="tabular-nums w-20 rounded-lg border border-matcha/50 bg-paper px-2 py-0.5 text-right text-xs text-ink outline-none"
+                        />
+                        {data.money.budgets.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteBudgetCategory(row)}
+                            aria-label={`刪除 ${row.name} 分類`}
+                            className="rounded-lg p-1 text-muted hover:bg-subtle hover:text-terracotta"
+                          >
+                            <Trash2 size={12} strokeWidth={1.75} />
+                          </button>
+                        )}
+                      </div>
                     ) : (
                       <span>HK${row.monthlyLimit.toLocaleString()}</span>
                     )}
@@ -607,16 +755,34 @@ export function FinancialStatusModule() {
       {/* Quick Record Form + Monthly Transactions List */}
       <BentoCard>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-3">
-          <h3 className="text-sm font-semibold text-ink">
-            {formatMonthLabel(selectedMonth)} 快速記帳與收支明細
-          </h3>
+          <div>
+            <h3 className="text-sm font-semibold text-ink">
+              {formatMonthLabel(selectedMonth)} 快速記帳與收支明細
+            </h3>
+            <p className="text-[11px] text-muted">支援預設快速填入，亦可點擊每筆紀錄旁嘅編輯圖示修改所有欄位</p>
+          </div>
           <span className="text-xs text-muted">輸入金額即可極簡記一筆</span>
+        </div>
+
+        {/* 1-Tap Quick Maneuver Preset Chips */}
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-medium text-muted">一鍵預填：</span>
+          {QUICK_TX_PRESETS.map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => applyPresetTx(preset)}
+              className="tabular-nums rounded-full border border-line bg-paper px-2.5 py-1 text-[11px] font-medium text-ink transition-colors hover:border-matcha/60 hover:bg-matcha/10"
+            >
+              {preset.label}
+            </button>
+          ))}
         </div>
 
         {/* Quick Expense/Income Form */}
         <form
           onSubmit={handleAddTransaction}
-          className="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-line bg-paper/70 p-3 sm:grid-cols-12"
+          className="mt-2.5 grid grid-cols-1 gap-2 rounded-xl border border-line bg-paper/70 p-3 sm:grid-cols-12"
         >
           <div className="flex rounded-xl border border-line bg-card p-0.5 sm:col-span-2">
             {[
@@ -642,6 +808,7 @@ export function FinancialStatusModule() {
           </div>
 
           <input
+            ref={txAmountInputRef}
             type="number"
             min="0.1"
             step="any"
@@ -695,48 +862,152 @@ export function FinancialStatusModule() {
         </form>
 
         <div className="mt-3 divide-y divide-line/60">
-          {monthTransactions.map((tx) => (
-            <div
-              key={tx.id}
-              className="group item-py flex items-center justify-between gap-3 text-sm"
-            >
-              <div className="flex min-w-0 flex-1 items-center gap-3">
-                <span className="tabular-nums w-12 shrink-0 text-xs text-muted">
-                  {tx.date.slice(5)}
-                </span>
-                <Badge tone={tx.type === 'income' ? 'sage' : 'neutral'}>
-                  {categoryNameMap[tx.categoryId] || '其他'}
-                </Badge>
-                <div className="min-w-0 flex-1">
-                  <InlineEditable
-                    value={tx.note}
-                    onSave={(val) => handleEditTxNote(tx.id, val)}
-                    showIcon={false}
-                    className="max-w-full truncate px-0 py-0 text-sm"
-                    inputClassName="w-full text-xs"
-                  />
+          {monthTransactions.map((tx) =>
+            editingTxId === tx.id && editTxDraft ? (
+              <form
+                key={tx.id}
+                onSubmit={handleSaveEditTx}
+                className="animate-fade-in grid grid-cols-1 gap-2 rounded-xl border border-matcha/40 bg-paper/80 p-2.5 my-1.5 sm:grid-cols-12 sm:items-center"
+              >
+                <input
+                  type="date"
+                  value={editTxDraft.date}
+                  onChange={(e) =>
+                    setEditTxDraft((d) => ({ ...d, date: e.target.value }))
+                  }
+                  aria-label="修改日期"
+                  className="tabular-nums rounded-lg border border-line bg-card px-2 py-1 text-xs text-ink outline-none focus:border-matcha sm:col-span-2"
+                />
+                <select
+                  value={editTxDraft.type}
+                  onChange={(e) => {
+                    const nextType = e.target.value;
+                    const nextCat =
+                      nextType === 'income'
+                        ? INCOME_CATEGORIES[0].id
+                        : data.money.budgets[0]?.id || 'food';
+                    setEditTxDraft((d) => ({ ...d, type: nextType, categoryId: nextCat }));
+                  }}
+                  aria-label="修改類型"
+                  className="rounded-lg border border-line bg-card px-2 py-1 text-xs text-ink outline-none focus:border-matcha sm:col-span-1"
+                >
+                  <option value="expense">支出</option>
+                  <option value="income">收入</option>
+                </select>
+                <select
+                  value={editTxDraft.categoryId}
+                  onChange={(e) =>
+                    setEditTxDraft((d) => ({ ...d, categoryId: e.target.value }))
+                  }
+                  aria-label="修改分類"
+                  className="rounded-lg border border-line bg-card px-2 py-1 text-xs text-ink outline-none focus:border-matcha sm:col-span-2"
+                >
+                  {editTxDraft.type === 'expense'
+                    ? data.money.budgets.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))
+                    : INCOME_CATEGORIES.map((inc) => (
+                        <option key={inc.id} value={inc.id}>
+                          {inc.name}
+                        </option>
+                      ))}
+                </select>
+                <input
+                  type="text"
+                  value={editTxDraft.note}
+                  onChange={(e) =>
+                    setEditTxDraft((d) => ({ ...d, note: e.target.value }))
+                  }
+                  placeholder="備註"
+                  aria-label="修改備註"
+                  className="rounded-lg border border-line bg-card px-2.5 py-1 text-xs text-ink outline-none focus:border-matcha sm:col-span-4"
+                />
+                <input
+                  type="number"
+                  min="0.1"
+                  step="any"
+                  value={editTxDraft.amount}
+                  onChange={(e) =>
+                    setEditTxDraft((d) => ({ ...d, amount: e.target.value }))
+                  }
+                  aria-label="修改金額"
+                  className="tabular-nums rounded-lg border border-line bg-card px-2 py-1 text-xs text-ink outline-none focus:border-matcha sm:col-span-2"
+                />
+                <div className="flex items-center justify-end gap-1 sm:col-span-1">
+                  <button
+                    type="submit"
+                    aria-label="儲存修改"
+                    className="rounded-lg bg-matcha p-1.5 text-paper hover:opacity-90"
+                  >
+                    <Check size={13} strokeWidth={2} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingTxId(null);
+                      setEditTxDraft(null);
+                    }}
+                    aria-label="取消修改"
+                    className="rounded-lg border border-line bg-card p-1.5 text-muted hover:text-ink"
+                  >
+                    <X size={13} strokeWidth={1.75} />
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div
+                key={tx.id}
+                className="group item-py flex items-center justify-between gap-3 text-sm"
+              >
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <span className="tabular-nums w-12 shrink-0 text-xs text-muted">
+                    {tx.date.slice(5)}
+                  </span>
+                  <Badge tone={tx.type === 'income' ? 'sage' : 'neutral'}>
+                    {categoryNameMap[tx.categoryId] || '其他'}
+                  </Badge>
+                  <div className="min-w-0 flex-1">
+                    <InlineEditable
+                      value={tx.note}
+                      onSave={(val) => handleEditTxNote(tx.id, val)}
+                      showIcon={false}
+                      className="max-w-full truncate px-0 py-0 text-sm"
+                      inputClassName="w-full text-xs"
+                    />
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <span
+                    className={[
+                      'tabular-nums mr-1 font-semibold',
+                      tx.type === 'income' ? 'text-sage' : 'text-ink',
+                    ].join(' ')}
+                  >
+                    {tx.type === 'income' ? '+' : '-'}HK${tx.amount.toLocaleString()}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleStartEditTx(tx)}
+                    aria-label="編輯此筆收支"
+                    title="修改日期、分類或金額"
+                    className="rounded-lg p-1 text-muted opacity-70 transition-opacity hover:bg-subtle hover:text-ink sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
+                  >
+                    <Pencil size={13} strokeWidth={1.75} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteTransaction(tx)}
+                    aria-label="刪除收支紀錄"
+                    className="rounded-lg p-1 text-muted opacity-70 transition-opacity hover:bg-subtle hover:text-terracotta sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
+                  >
+                    <Trash2 size={13} strokeWidth={1.75} />
+                  </button>
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <span
-                  className={[
-                    'tabular-nums font-semibold',
-                    tx.type === 'income' ? 'text-sage' : 'text-ink',
-                  ].join(' ')}
-                >
-                  {tx.type === 'income' ? '+' : '-'}HK${tx.amount.toLocaleString()}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteTransaction(tx)}
-                  aria-label="刪除收支紀錄"
-                  className="rounded-lg p-1 text-muted opacity-70 transition-opacity hover:bg-subtle hover:text-terracotta sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
-                >
-                  <Trash2 size={13} strokeWidth={1.75} />
-                </button>
-              </div>
-            </div>
-          ))}
+            )
+          )}
           {monthTransactions.length === 0 && (
             <p className="py-6 text-center text-xs text-muted">
               {formatMonthLabel(selectedMonth)} 暫無收支紀錄，用上方表單即可記低第一筆。

@@ -9,7 +9,7 @@ export function FriendFormModal({
   onSave,
 }) {
   const [name, setName] = useState('');
-  const [group, setGroup] = useState('摯友');
+  const [group, setGroup] = useState('較親近');
   const [customGroup, setCustomGroup] = useState('');
   const [isKeyContact, setIsKeyContact] = useState(true);
   const [birthday, setBirthday] = useState('');
@@ -20,7 +20,7 @@ export function FriendFormModal({
     if (!open) return;
     if (initialFriend) {
       setName(initialFriend.name || '');
-      setGroup(initialFriend.group || groups[0] || '摯友');
+      setGroup(initialFriend.group || groups[0] || '較親近');
       setCustomGroup('');
       setIsKeyContact(Boolean(initialFriend.isKeyContact));
       setBirthday(initialFriend.birthday || '');
@@ -28,7 +28,7 @@ export function FriendFormModal({
       setRecentStatus(initialFriend.recentStatus || '');
     } else {
       setName('');
-      setGroup(groups[0] || '摯友');
+      setGroup(groups[0] || '較親近');
       setCustomGroup('');
       setIsKeyContact(true);
       setBirthday('');
@@ -42,7 +42,7 @@ export function FriendFormModal({
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!name.trim()) return;
-    const finalGroup = customGroup.trim() || group || '摯友';
+    const finalGroup = customGroup.trim() || group || '較親近';
     onSave({
       name: name.trim(),
       group: finalGroup,
@@ -80,7 +80,7 @@ export function FriendFormModal({
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="例如：Jason"
+                placeholder="例如：Gloria"
                 autoFocus
                 className="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-matcha"
               />

@@ -7,6 +7,7 @@ import {
   GraduationCap,
   Pencil,
   Plus,
+  Search,
   Sparkles,
   Star,
   Trash2,
@@ -20,6 +21,7 @@ import {
   exportBookReviewToDocx,
   exportBookReviewToMarkdown,
 } from '../../utils/exportWord';
+import { resolveBookCover } from '../../utils/bookCovers';
 import { BentoCard } from '../../components/ui/BentoCard';
 import { Badge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -38,6 +40,7 @@ export function InsightsModule() {
 
   const [activeTab, setActiveTab] = useState('books'); // 'books' | 'growth'
   const [statusFilter, setStatusFilter] = useState('all');
+  const [bookSearch, setBookSearch] = useState('');
   const [selectedBookId, setSelectedBookId] = useState(
     () => data.library.books[0]?.id || null
   );
@@ -75,9 +78,17 @@ export function InsightsModule() {
   }, [data.rhythms.habitLogs]);
 
   const filteredBooks = useMemo(() => {
-    if (statusFilter === 'all') return data.library.books;
-    return data.library.books.filter((b) => b.status === statusFilter);
-  }, [data.library.books, statusFilter]);
+    const q = bookSearch.trim().toLowerCase();
+    return data.library.books.filter((b) => {
+      if (statusFilter !== 'all' && b.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        (b.title || '').toLowerCase().includes(q) ||
+        (b.author || '').toLowerCase().includes(q) ||
+        (b.category || '').toLowerCase().includes(q)
+      );
+    });
+  }, [data.library.books, statusFilter, bookSearch]);
 
   const selectedBook =
     data.library.books.find((b) => b.id === selectedBookId) || filteredBooks[0] || null;
@@ -401,43 +412,60 @@ export function InsightsModule() {
 
       {activeTab === 'books' ? (
         <div className="space-y-4">
-          {/* Status Filter Pills */}
-          <div className="flex flex-wrap gap-2">
-            {[
-              { id: 'all', label: `全部 (${data.library.books.length})` },
-              {
-                id: 'reading',
-                label: `閱讀中 (${data.library.books.filter((b) => b.status === 'reading').length})`,
-              },
-              {
-                id: 'completed',
-                label: `已完成 (${data.library.books.filter((b) => b.status === 'completed').length})`,
-              },
-              {
-                id: 'want_to_read',
-                label: `想讀 (${data.library.books.filter((b) => b.status === 'want_to_read').length})`,
-              },
-            ].map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setStatusFilter(f.id)}
-                className={[
-                  'tabular-nums rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                  statusFilter === f.id
-                    ? 'border-matcha bg-matcha/15 text-matcha'
-                    : 'border-line bg-card text-muted hover:text-ink',
-                ].join(' ')}
-              >
-                {f.label}
-              </button>
-            ))}
+          {/* Status Filter Pills + Search */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: 'all', label: `全部 (${data.library.books.length})` },
+                {
+                  id: 'reading',
+                  label: `閱讀中 (${data.library.books.filter((b) => b.status === 'reading').length})`,
+                },
+                {
+                  id: 'completed',
+                  label: `已完成 (${data.library.books.filter((b) => b.status === 'completed').length})`,
+                },
+                {
+                  id: 'want_to_read',
+                  label: `想讀 (${data.library.books.filter((b) => b.status === 'want_to_read').length})`,
+                },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setStatusFilter(f.id)}
+                  className={[
+                    'tabular-nums rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                    statusFilter === f.id
+                      ? 'border-matcha bg-matcha/15 text-matcha'
+                      : 'border-line bg-card text-muted hover:text-ink',
+                  ].join(' ')}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative w-full sm:w-56">
+              <Search
+                size={13}
+                strokeWidth={1.75}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+              />
+              <input
+                type="search"
+                value={bookSearch}
+                onChange={(e) => setBookSearch(e.target.value)}
+                placeholder="搜尋書名、作者、分類..."
+                className="w-full rounded-xl border border-line bg-card py-1.5 pl-8 pr-3 text-xs text-ink outline-none focus:border-matcha"
+              />
+            </div>
           </div>
 
           {filteredBooks.length > 0 ? (
             <div className="bento-gap grid grid-cols-1 lg:grid-cols-12">
               {/* Book Inventory List */}
-              <div className="space-y-3 lg:col-span-5">
+              <div className="max-h-[680px] space-y-2.5 overflow-y-auto pr-1 lg:col-span-5">
                 {filteredBooks.map((book) => {
                   const statusMeta = BOOK_STATUS_META[book.status] || BOOK_STATUS_META.want_to_read;
                   const minutes = readingMinutesByBook[book.id] || 0;
@@ -449,37 +477,53 @@ export function InsightsModule() {
                       onClick={() => setSelectedBookId(book.id)}
                       className={active ? 'border-matcha/60 ring-1 ring-matcha/25' : ''}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <h3 className="truncate text-base font-semibold text-ink">
-                            《{book.title}》
-                          </h3>
-                          <p className="mt-0.5 text-xs text-muted">
-                            {book.author} · {book.category}
-                          </p>
-                        </div>
-                        <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
-                      </div>
+                      <div className="flex items-start gap-3">
+                        {book.coverImage ? (
+                          <img
+                            src={resolveBookCover(book.coverImage)}
+                            alt={`《${book.title}》封面`}
+                            className="h-[68px] w-12 shrink-0 rounded-lg border border-line object-cover shadow-card"
+                          />
+                        ) : (
+                          <div className="flex h-[68px] w-12 shrink-0 items-center justify-center rounded-lg border border-line bg-subtle text-matcha">
+                            <BookOpen size={18} strokeWidth={1.75} />
+                          </div>
+                        )}
 
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                        <div className="flex items-center gap-0.5">
-                          {[1, 2, 3, 4, 5].map((n) => (
-                            <Star
-                              key={n}
-                              size={12}
-                              strokeWidth={1.75}
-                              className={
-                                n <= (book.rating || 0)
-                                  ? 'fill-terracotta text-terracotta'
-                                  : 'text-line'
-                              }
-                            />
-                          ))}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <h3 className="truncate text-sm font-semibold text-ink sm:text-base">
+                                《{book.title}》
+                              </h3>
+                              <p className="mt-0.5 truncate text-xs text-muted">
+                                {book.author} · {book.category}
+                              </p>
+                            </div>
+                            <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
+                          </div>
+
+                          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                            <div className="flex items-center gap-0.5">
+                              {[1, 2, 3, 4, 5].map((n) => (
+                                <Star
+                                  key={n}
+                                  size={12}
+                                  strokeWidth={1.75}
+                                  className={
+                                    n <= (book.rating || 0)
+                                      ? 'fill-terracotta text-terracotta'
+                                      : 'text-line'
+                                  }
+                                />
+                              ))}
+                            </div>
+                            <span className="tabular-nums inline-flex items-center gap-1">
+                              <Clock size={12} strokeWidth={1.75} />
+                              累計閱讀 {minutes} 分鐘
+                            </span>
+                          </div>
                         </div>
-                        <span className="tabular-nums inline-flex items-center gap-1">
-                          <Clock size={12} strokeWidth={1.75} />
-                          累計閱讀 {minutes} 分鐘
-                        </span>
                       </div>
                     </BentoCard>
                   );
@@ -490,26 +534,65 @@ export function InsightsModule() {
               <div className="lg:col-span-7">
                 {selectedBook && (
                   <BentoCard className="sticky top-[110px]">
-                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-lg font-semibold text-ink">
-                          《{selectedBook.title}》閱書後感
-                        </h3>
-                        <p className="tabular-nums mt-0.5 text-xs text-muted">
-                          {selectedBook.author} · 累計閱讀{' '}
-                          {readingMinutesByBook[selectedBook.id] || 0} 分鐘
-                        </p>
+                    <div className="flex flex-col gap-3 border-b border-line pb-4">
+                      {/* Row 1: Cover + Title/Author + Edit/Delete */}
+                      <div className="flex items-start gap-3.5">
+                        {selectedBook.coverImage ? (
+                          <img
+                            src={resolveBookCover(selectedBook.coverImage)}
+                            alt={`《${selectedBook.title}》封面`}
+                            className="h-24 w-16 shrink-0 rounded-xl border border-line object-cover shadow-card"
+                          />
+                        ) : (
+                          <div className="flex h-24 w-16 shrink-0 items-center justify-center rounded-xl border border-line bg-subtle text-matcha">
+                            <BookOpen size={22} strokeWidth={1.75} />
+                          </div>
+                        )}
 
-                        {/* Quick Status Switch & Star Rating */}
-                        <div className="mt-3 flex flex-wrap items-center gap-3">
-                          <div className="inline-flex rounded-xl border border-line bg-paper p-0.5">
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-base font-semibold leading-snug text-ink sm:text-lg">
+                            《{selectedBook.title}》閱書後感
+                          </h3>
+                          <p className="tabular-nums mt-1 text-xs text-muted">
+                            {selectedBook.author} · {selectedBook.category} · 累計閱讀{' '}
+                            {readingMinutesByBook[selectedBook.id] || 0} 分鐘
+                          </p>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingBook(selectedBook);
+                              setBookModalOpen(true);
+                            }}
+                            aria-label="編輯書本資料"
+                            className="rounded-xl border border-line bg-paper p-1.5 text-muted hover:text-ink"
+                          >
+                            <Pencil size={14} strokeWidth={1.75} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteBook(selectedBook)}
+                            aria-label="刪除書本"
+                            className="rounded-xl border border-line bg-paper p-1.5 text-muted hover:text-terracotta"
+                          >
+                            <Trash2 size={14} strokeWidth={1.75} />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Row 2: Single-Line Status Switch & Star Rating + Word/MD Export Actions */}
+                      <div className="flex flex-wrap items-center justify-between gap-2.5">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <div className="inline-flex shrink-0 rounded-xl border border-line bg-paper p-0.5">
                             {Object.entries(BOOK_STATUS_META).map(([stKey, meta]) => (
                               <button
                                 key={stKey}
                                 type="button"
                                 onClick={() => handleChangeBookStatus(selectedBook, stKey)}
                                 className={[
-                                  'rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors',
+                                  'whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors',
                                   selectedBook.status === stKey
                                     ? 'bg-matcha text-paper shadow-card'
                                     : 'text-muted hover:text-ink',
@@ -520,7 +603,7 @@ export function InsightsModule() {
                             ))}
                           </div>
 
-                          <div className="flex items-center gap-0.5">
+                          <div className="flex shrink-0 items-center gap-0.5">
                             {[1, 2, 3, 4, 5].map((n) => (
                               <button
                                 key={n}
@@ -542,46 +625,26 @@ export function InsightsModule() {
                             ))}
                           </div>
                         </div>
-                      </div>
 
-                      {/* Edit / Delete / Export Actions */}
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={handleExportWord}
-                          disabled={exportingWord}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-matcha/40 bg-matcha/12 px-3 py-1.5 text-xs font-medium text-matcha transition-colors hover:bg-matcha/20 disabled:opacity-50"
-                        >
-                          <Download size={13} strokeWidth={1.75} />
-                          匯出 Word (.docx)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleExportMarkdown}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-matcha/40"
-                        >
-                          <FileText size={13} strokeWidth={1.75} />
-                          匯出 .md
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingBook(selectedBook);
-                            setBookModalOpen(true);
-                          }}
-                          aria-label="編輯書本資料"
-                          className="rounded-xl border border-line bg-paper p-1.5 text-muted hover:text-ink"
-                        >
-                          <Pencil size={14} strokeWidth={1.75} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteBook(selectedBook)}
-                          aria-label="刪除書本"
-                          className="rounded-xl border border-line bg-paper p-1.5 text-muted hover:text-terracotta"
-                        >
-                          <Trash2 size={14} strokeWidth={1.75} />
-                        </button>
+                        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={handleExportWord}
+                            disabled={exportingWord}
+                            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-matcha/40 bg-matcha/12 px-3 py-1.5 text-xs font-medium text-matcha transition-colors hover:bg-matcha/20 disabled:opacity-50"
+                          >
+                            <Download size={13} strokeWidth={1.75} />
+                            匯出 Word (.docx)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleExportMarkdown}
+                            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-matcha/40"
+                          >
+                            <FileText size={13} strokeWidth={1.75} />
+                            匯出 .md
+                          </button>
+                        </div>
                       </div>
                     </div>
 
